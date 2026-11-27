@@ -21,6 +21,9 @@ PICKS = {
     "ph_xray": (37, (0.000, 0.00, 1.000, 1.00)),
     "ph_cretin": (75, (0.000, 0.00, 1.000, 0.82)),
     "ph_retina": (149, (0.000, 0.00, 1.000, 0.93)),
+    "info_prlsize": (15, (0.000, 0.00, 1.000, 1.00)),
+    "info_vfield": (22, (0.000, 0.00, 1.000, 1.00)),
+    "info_adh": (25, (0.000, 0.00, 1.000, 1.00)),
     "anat_parathyroid": (120, (0.000, 0.00, 0.630, 1.00)),
 }
 
@@ -60,7 +63,7 @@ def main(pdf):
                 crop = Image.new("RGB", (cx * 2, ch), "white")
                 crop.paste(half, (0, 0))
                 crop.paste(half.transpose(Image.FLIP_LEFT_RIGHT), (cx, 0))
-            crop.thumbnail((900, 900))
+            crop.thumbnail((1100, 1500) if name.startswith("info_") else (900, 900))
             crop.save(os.path.join(OUT, name + ".webp"), "WEBP", quality=84)
             done += 1
     print("written", done, "of", len(PICKS), "files to art_book/")
