@@ -19,7 +19,7 @@ function cellSVG(h, step) {
     ${!inside && step >= 2 ? '<g class="c-msg"><circle cx="110" cy="92" r="6"/><circle cx="132" cy="112" r="6"/><circle cx="92" cy="122" r="6"/></g>' : ''}
     ${!inside && step >= 3 ? '<path d="M100 130 L110 168" class="c-arrow"/><text x="80" y="184" class="ch-t">שינוי מהיר בתא</text>' : ''}
     ${inside && step >= 3 ? '<path d="M180 128 L120 160" class="c-arrow"/><text x="66" y="176" class="ch-t">חלבונים חדשים</text>' : ''}
-    <g transform="translate(${pos[0]},${pos[1]})" class="c-horm"><circle r="11"/><text y="4" text-anchor="middle">${h.type[0]}</text></g></svg>`;
+    <g transform="translate(${pos[0]},${pos[1]})" class="c-horm"><circle r="11"/><text y="4" text-anchor="middle">${h.n[0]}</text></g></svg>`;
 }
 function cellSim(root, spec) {
   const host = cardIn(root); let i = 0; const scores = [];
@@ -29,12 +29,12 @@ function cellSim(root, spec) {
     const h = list[i]; let step = 0, guess = IS_TEACHER ? h.rec : null;
     function render() {
       host.innerHTML = `${roundHead(i, list.length)}<div class="q">🔬 ${h.n}: הורמון מסוג <b>${h.type}</b>. ${guess == null ? 'איפה לדעתכם נמצא הקולטן שלו?' : ''}</div>
-        ${guess == null ? `<div class="row"><button class="btn grow" data-g="0">על קרום התא</button><button class="btn grow" data-g="1">בתוך התא (ציטופלזמה או גרעין)</button></div>` : `${cellSVG(h, step)}<div class="explain ${guess === h.rec ? 'good' : 'bad'}">${step === 0 ? (guess === h.rec ? '✅ ניחוש נכון. ' : '🤔 הניחוש לא נכון, ועקבו למה. ') : ''}${h.steps[step]}</div><div class="row" style="margin-top:10px"><button class="btn grow" data-prev ${step === 0 ? 'disabled' : ''}>→ שלב קודם</button><button class="btn primary grow" data-next>${step < h.steps.length - 1 ? 'שלב הבא ←' : (i < list.length - 1 ? 'להורמון הבא ←' : 'המשך ←')}</button></div><p class="small muted center">זמן עד להשפעה: ${step === h.steps.length - 1 ? h.speed : '?'}</p>`}`;
+        ${guess == null ? `<div class="row"><button class="btn grow" data-guess="0">על קרום התא</button><button class="btn grow" data-guess="1">בתוך התא (ציטופלזמה או גרעין)</button></div>` : `${cellSVG(h, step)}<div class="explain ${guess === h.rec ? 'good' : 'bad'}">${step === 0 ? (guess === h.rec ? '✅ ניחוש נכון. ' : '🤔 הניחוש לא נכון, ועקבו למה. ') : ''}${h.steps[step]}</div><div class="row" style="margin-top:10px"><button class="btn grow" data-prev ${step === 0 ? 'disabled' : ''}>→ שלב קודם</button><button class="btn primary grow" data-next>${step < h.steps.length - 1 ? 'שלב הבא ←' : (i < list.length - 1 ? 'להורמון הבא ←' : 'המשך ←')}</button></div><p class="small muted center">זמן עד להשפעה: ${step === h.steps.length - 1 ? h.speed : '?'}</p>`}`;
     }
     render();
     host.onclick = e => {
-      const g = e.target.closest('[data-g]');
-      if (g) { guess = +g.dataset.g; scores.push(guess === h.rec ? 100 : 0); if (guess !== h.rec) Store.mistake('htype'); Snd.play(guess === h.rec ? 'ok' : 'no'); render(); return; }
+      const g = e.target.closest('[data-guess]');
+      if (g) { guess = +g.dataset.guess; scores.push(guess === h.rec ? 100 : 0); if (guess !== h.rec) Store.mistake('htype'); Snd.play(guess === h.rec ? 'ok' : 'no'); render(); return; }
       if (e.target.closest('[data-prev]')) { step--; render(); }
       else if (e.target.closest('[data-next]')) { if (step < h.steps.length - 1) { step++; render(); } else { if (IS_TEACHER) scores.push(100); i++; draw(); } }
     };

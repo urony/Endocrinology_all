@@ -193,3 +193,9 @@ textarea{width:100%;border-radius:12px;border:1.5px solid var(--line);background
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .pill.y{color:var(--gold)}}
 
 @media print{.cardbar,.simframe{display:none}}
+
+/* טקסט ב-SVG בכיוון RTL: ב-rtl העיגון start/end מתהפך, ולכן מתקנים כאן */
+svg text.ch-t[text-anchor="end"],.chart text[text-anchor="end"]{text-anchor:start}
+svg text.ch-t:not([text-anchor]),.chart text:not([text-anchor]){text-anchor:end}
+/* ציר הזמן בגרפים הוא משמאל לימין, ולכן גם הסרגל */
+.slout input[type=range]{direction:ltr}
