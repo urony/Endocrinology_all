@@ -17,6 +17,7 @@ window.runBot = async function (ids, opt = {}) {
     const click = el => { clicked.add(el); el.click(); };
     while (finished == null && steps < (opt.max || 1500)) {
       steps++;
+      if (opt.onStep) opt.onStep(id, root);
       if (steps % 25 === 0) await wait(5);
       const all = s => [...root.querySelectorAll(s)].filter(vis);
       const btnText = re => all('button').find(b => re.test(b.textContent.trim()));

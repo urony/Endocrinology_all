@@ -28,7 +28,18 @@ const imgAll = folderToMap('assets'), artAll = { ...folderToMap('art'), ...(fs.e
 
 const jsFor = (parts, withAxis) => (withAxis ? axis : '') + [...SHARED_PRE, ...parts.flatMap(p => PART[p]), ...SHARED_POST].map(src).join('\n');
 
-function makeHtml(js, img, art, baked, teacher, sbase = '') {
+const mediaJs = (img, art) => `const IMG_DATA=${JSON.stringify(img)};const ART_DATA=${JSON.stringify(art)};`;
+
+/* ext: קובצי המשחקים הנפרדים לא מטמיעים הכול, אלא טוענים קבצים משותפים מאותה תיקייה */
+function makeHtml(js, img, art, baked, teacher, sbase = '', ext = null) {
+  const flags = (teacher ? 'const TEACHER_BUILD=true;const STUDENT_BASE=' + JSON.stringify(sbase) + ';' : '') + (baked ? `const BAKED_ONLY=${JSON.stringify(baked)};` : '');
+  const styleTag = ext ? '<link rel="stylesheet" href="_style.css">' : `<style>${css}</style>`;
+  const scripts = ext
+    ? [`<script>${flags}</script>`, ...ext.map(f => `<script src="${f}"></script>`)].join('')
+    : `<script>${flags}${mediaJs(img, art)}</script>
+<script>
+${js}
+</script>`;
   return `<!doctype html>
 <html lang="he" dir="rtl">
 <head>
@@ -38,13 +49,10 @@ function makeHtml(js, img, art, baked, teacher, sbase = '') {
 <title>${teacher ? 'המעבדה האנדוקרינית: דף מורה' : 'המעבדה האנדוקרינית'}</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;600;700;800&display=swap" rel="stylesheet">
-<style>${css}</style>
+${styleTag}
 </head>
 <body><noscript>הכלי דורש JavaScript.</noscript>
-<script>${teacher ? 'const TEACHER_BUILD=true;const STUDENT_BASE=' + JSON.stringify(sbase) + ';' : ''}const IMG_DATA=${JSON.stringify(img)};const ART_DATA=${JSON.stringify(art)};${baked ? `const BAKED_ONLY=${JSON.stringify(baked)};` : ''}</script>
-<script>
-${js}
-</script>
+${scripts}
 </body>
 </html>`;
 }
@@ -83,18 +91,23 @@ const pdir = path.join(dist, 'parts'); fs.rmSync(pdir, { recursive: true, force:
 const tdir = path.join(dist, 'teacher-parts'); fs.rmSync(tdir, { recursive: true, force: true }); fs.mkdirSync(tdir, { recursive: true });
 let n = 0, tn = 0, tot = 0;
 const isMix = i => i.startsWith('a_mix') || i === 'a_review' || i === 'a_exam';
+const dirSize = d => fs.readdirSync(d).reduce((t, f) => t + fs.statSync(path.join(d, f)).size, 0);
+for (const d of [pdir, tdir]) { fs.writeFileSync(path.join(d, '_style.css'), css); fs.writeFileSync(path.join(d, '_axis.js'), axis); }
 for (const p of ['a', 'b', 'c']) {
-  const parts = [p];
   const art = pickMap(artAll, p, artExtra(p)), img = pickMap(imgAll, p, () => false);
+  for (const d of [pdir, tdir]) fs.writeFileSync(path.join(d, `_media-${p}.js`), mediaJs(img, art));
+  fs.writeFileSync(path.join(pdir, `_app-${p}.js`), jsStudent([p], false));
+  fs.writeFileSync(path.join(tdir, `_app-${p}.js`), jsFor([p], false));
   const files = [[`part-${p.toUpperCase()}.html`, p], ...ids[p].map(i => [`game-${i}.html`, i])];
   for (const [name, baked] of files) {
     const withAxis = p === 'a' && (baked === 'a' || baked === 'a_axissim');
-    const h = makeHtml(jsStudent(parts, withAxis), img, art, baked);
-    fs.writeFileSync(path.join(pdir, name), h); n++; tot += h.length;
-    fs.writeFileSync(path.join(tdir, 'teacher-' + name), makeHtml(jsFor(parts, withAxis), img, art, baked, true)); tn++;
+    const ext = [...(withAxis ? ['_axis.js'] : []), `_media-${p}.js`, `_app-${p}.js`];
+    fs.writeFileSync(path.join(pdir, name), makeHtml('', null, null, baked, false, '', ext)); n++;
+    fs.writeFileSync(path.join(tdir, 'teacher-' + name), makeHtml('', null, null, baked, true, '', ext)); tn++;
   }
 }
-console.log('dist/parts:', n, 'files,', Math.round(tot / 1048576), 'MB | teacher files:', tn, '| games:', ids.a.length, ids.b.length, ids.c.length);
+tot = dirSize(pdir);
+console.log('dist/parts:', n, 'files,', (tot / 1048576).toFixed(1), 'MB total | teacher files:', tn, '| games:', ids.a.length, ids.b.length, ids.c.length);
 
 const sdir = path.join(root, 'site'); fs.rmSync(sdir, { recursive: true, force: true }); fs.mkdirSync(path.join(sdir, 's/parts'), { recursive: true });
 fs.writeFileSync(path.join(sdir, 'index.html'), makeHtml(jsFor(['a', 'b', 'c'], true), imgAll, artAll, '', true, 's/'));
