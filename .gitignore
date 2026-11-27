@@ -1,4 +1,8 @@
-dist/
-site/
-node_modules/
-.claude/
+# Whitelist: textbooks, curricula and build outputs stay local
+/*
+!/.gitignore
+!/endo-tool/
+!/PROJECT_STATUS.md
+!/אפיון_מעבדה_אנדוקרינית.md
+!/יומן_תיקונים.md
+!/רשימת_בדיקה_לאורי.md
