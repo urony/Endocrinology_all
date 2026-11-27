@@ -119,7 +119,7 @@ function certPng(c, share) {
     g.fillStyle = '#3a2430'; g.font = '500 40px Heebo, Arial, sans-serif'; g.fillText(plain, W / 2, 735);
     if (c.rank) { g.fillStyle = '#b8860b'; g.font = '800 62px Heebo, Arial, sans-serif'; g.fillText(c.rank.t, W / 2, 830); }
     g.fillStyle = '#6b5560'; g.font = '500 34px Heebo, Arial, sans-serif'; g.fillText(c.date, W - 260, 1000); g.fillText(c.sig || 'חתימת המומחה/ית', 300, 1000);
-    if (exp) g.drawImage(exp, W / 2 - 80, 900, 160, 160);
+    if (exp) { g.globalCompositeOperation = 'multiply'; g.drawImage(exp, W / 2 - 75, 885, 150, 150); g.globalCompositeOperation = 'source-over'; }
     cv.toBlob(async b => {
       const fname = 'certificate' + (c.name ? '-' + c.name.replace(/[^\p{L}\p{N}]+/gu, '_') : '') + '.png';
       if (share) {

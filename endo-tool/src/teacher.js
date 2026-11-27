@@ -39,7 +39,7 @@ function teacherPage(root) {
   const imp = $('#imp', root); if (imp) imp.onclick = () => {
     const lines = $('#paste', root).value.split(/\n+/); let n = 0, bad = 0;
     lines.forEach(l => { if (!l.trim()) return; const o = ResultCode.parse(l); if (o) { TStore.add(o); n++; } else bad++; });
-    toast(n ? `יובאו ${n} תוצאות${bad ? ` (${bad} לא תקינות)` : ''}` : 'לא נמצאו קודים תקינים'); if (n) teacherPage(root);
+    toast(n ? `${n === 1 ? 'יובאה תוצאה אחת' : `יובאו ${n} תוצאות`}${bad ? ` (שורות לא תקינות: ${bad})` : ''}` : 'לא נמצאו קודים תקינים'); if (n) teacherPage(root);
   };
   const clr = $('#clr', root); if (clr) clr.onclick = () => { if (confirm('למחוק את כל התוצאות שנאספו? אי אפשר לשחזר.')) { TStore.clear(); teacherPage(root); } };
   const csv = $('#csv', root); if (csv) csv.onclick = () => {

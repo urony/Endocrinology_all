@@ -196,7 +196,7 @@ table.cmp td.wrong{background:var(--bad-soft);color:var(--bad);font-weight:800}
 .chart{width:100%;height:auto;background:var(--surface2);border-radius:14px;border:1px solid var(--line)}
 .victory{text-align:center;padding:10px 0}
 .victory .big{font-size:3rem}
-input[type=text],select,textarea{width:100%;padding:12px 14px;border-radius:14px;border:1.5px solid var(--line);background:var(--surface);min-height:48px}
+input[type=text],input[type=number],select,textarea{width:100%;padding:12px 14px;border-radius:14px;border:1.5px solid var(--line);background:var(--surface);min-height:48px}
 textarea{min-height:110px}
 .kv{display:grid;grid-template-columns:auto 1fr;gap:6px 12px}
 .kv dt{color:var(--muted);font-weight:600} .kv dd{margin:0;font-weight:600}
@@ -290,7 +290,7 @@ svg.chart{direction:ltr}
 .cert-name{font-size:2.1rem;font-weight:800;color:#1b9a68;margin:8px 0}
 .cert-rank{font-size:1.3rem;font-weight:800;color:#b8860b;margin:8px 0}
 .cert-foot{display:flex;align-items:center;justify-content:space-between;margin-top:14px;color:#6b5560;font-size:.9rem}
-.cert-exp{width:64px;height:64px;object-fit:contain}
+.cert-exp{width:64px;height:64px;object-fit:contain;mix-blend-mode:multiply}
 #certprint{display:none}
 @media print{
   body.cert-printing > *:not(#certprint){display:none !important}
