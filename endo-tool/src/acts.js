@@ -248,6 +248,54 @@ ACT_KEYS.curveGame = s => `<p class="small"><b>ניבוי על גרף:</b></p><u
 
 /* ---------- 10. מפת גוף: חוקרים אזור אחר אזור ---------- */
 const BODY_SVG = `<svg viewBox="0 0 200 420" class="bodysvg" aria-hidden="true"><path d="M100 8c20 0 32 15 32 36 0 17-8 30-18 35v10c22 3 42 11 48 26 7 20 12 66 16 112 1 11-13 14-16 3l-16-78c-3 30-6 52-3 70 5 28 4 52 1 78l-7 106c-1 14-22 14-23 0l-8-100c-1-9-10-9-11 0l-8 100c-1 14-22 14-23 0l-7-106c-3-26-4-50 1-78 3-18 0-40-3-70l-16 78c-3 11-17 8-16-3 4-46 9-92 16-112 6-15 26-23 48-26V79C76 74 68 61 68 44 68 23 80 8 100 8z"/></svg>`;
+/* גוררים תסמין אל האיבר שבו הוא נוצר. אפשר גם בשתי לחיצות. אחרי הנחה נכונה מוצג המנגנון */
+function organDrag(root, spec) {
+  const rounds = spec.rounds; let i = 0; const scores = [];
+  const host = cardIn(root);
+  function draw() {
+    if (i >= rounds.length) { spec.onDone(mean(scores)); return; }
+    const r = rounds[i], order = shuffle(r.items.map((_, k) => k)), placed = new Set(); let sel = null, wrong = 0, note = '';
+    function render() {
+      const left = order.filter(k => !placed.has(k));
+      host.innerHTML = `${roundHead(i, rounds.length)}<div class="q">${r.title}</div><p class="instr">גררו כל תסמין אל האיבר בגוף (או לחצו על התסמין ואז על האיבר).</p>
+        <div class="odrag"><div class="bodyfig">${BODY_SVG}${spec.zones.map((z, k) => { const n = r.items.filter((x, j) => x.z === k && placed.has(j)).length; return `<button type="button" class="bspot ozone ${n ? 'seen' : ''} ${IS_TEACHER && sel != null && r.items[sel].z === k ? 'on' : ''}" data-z="${k}" style="left:${z.x}%;top:${z.y}%" aria-label="${z.n}">${z.ic}${n ? `<i class="ocount">${n}</i>` : ''}<span class="oname">${z.n}</span></button>`; }).join('')}</div>
+        <div class="chip-pool opool">${left.map(k => `<button type="button" class="chipx ochip ${sel === k ? 'pick' : ''}" data-c="${k}">${r.items[k].t}</button>`).join('')}</div></div>
+        <div class="ofb" aria-live="polite">${note}</div>
+        ${left.length ? '' : `<details class="explain" open><summary>כל התסמינים והמנגנונים</summary><ul class="small">${r.items.map(x => `<li><b>${x.t}</b> (${spec.zones[x.z].n}): ${x.why}</li>`).join('')}</ul></details><button type="button" class="btn primary block" data-next style="margin-top:10px">המשך ←</button>`}`;
+    }
+    function drop(k, z) {
+      if (k == null || placed.has(k)) return;
+      const it = r.items[k];
+      if (it.z === z) { placed.add(k); sel = null; Snd.play('ok'); note = exBox(true, `✅ <b>${it.t}</b>: ${it.why}`); if (placed.size === r.items.length) scores.push(Math.max(0, Math.round(100 * (r.items.length - wrong) / r.items.length))); }
+      else { wrong++; Store.mistake(spec.tag); Snd.play('no'); sel = k; note = exBox(false, `🤔 <b>${it.t}</b> לא נוצר שם. חשבו על איזה איבר ההורמון פועל.`); }
+      render();
+    }
+    render();
+    host.onclick = e => {
+      if (e.target.closest('[data-next]')) { i++; draw(); host.scrollIntoView({ block: 'start' }); return; }
+      const c = e.target.closest('[data-c]'), z = e.target.closest('[data-z]');
+      if (c) { sel = +c.dataset.c; $$('[data-c]', host).forEach(x => x.classList.toggle('pick', x === c)); return; }
+      if (z) drop(sel, +z.dataset.z);
+    };
+    host.onpointerdown = e => {
+      const c = e.target.closest('[data-c]'); if (!c || e.button > 0) return;
+      const k = +c.dataset.c, x0 = e.clientX, y0 = e.clientY; let ghost = null;
+      const move = ev => {
+        if (!ghost) { if (Math.hypot(ev.clientX - x0, ev.clientY - y0) < 8) return; ghost = el(`<div class="lg-ghost">${r.items[k].t}</div>`); document.body.appendChild(ghost); }
+        ghost.style.left = ev.clientX + 'px'; ghost.style.top = ev.clientY + 'px';
+      };
+      const end = ev => {
+        removeEventListener('pointermove', move); removeEventListener('pointerup', end); removeEventListener('pointercancel', end);
+        if (!ghost) return; ghost.remove();
+        const t = ev.type === 'pointerup' && document.elementFromPoint(ev.clientX, ev.clientY); const z = t && t.closest('[data-z]');
+        if (z && host.contains(z)) drop(k, +z.dataset.z);
+      };
+      addEventListener('pointermove', move); addEventListener('pointerup', end); addEventListener('pointercancel', end);
+    };
+  }
+  draw();
+}
+ACT_KEYS.organDrag = s => `<p class="small"><b>גוררים אל הגוף:</b></p>${(s.rounds || []).map(r => `<p class="small">${r.title}</p><ul class="small">${r.items.map(x => `<li><b>${x.t}</b> ← ${s.zones[x.z].n}. ${x.why}</li>`).join('')}</ul>`).join('')}`;
 function bodyMap(root, spec) {
   const host = cardIn(root); const seen = new Set(); let cur = null;
   function draw() {

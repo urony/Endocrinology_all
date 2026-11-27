@@ -199,3 +199,11 @@ svg text.ch-t[text-anchor="end"],.chart text[text-anchor="end"]{text-anchor:star
 svg text.ch-t:not([text-anchor]),.chart text:not([text-anchor]){text-anchor:end}
 /* ציר הזמן בגרפים הוא משמאל לימין, ולכן גם הסרגל */
 .slout input[type=range]{direction:ltr}
+
+/* organDrag: symptoms dragged onto the body */
+.odrag{display:flex;gap:10px;align-items:flex-start}
+.odrag .bodyfig{position:relative;flex:0 0 46%;max-width:220px}
+.odrag .opool{flex:1;flex-direction:column;align-items:stretch}
+.ochip{touch-action:none;cursor:grab;text-align:start}
+.ozone .oname{position:absolute;top:100%;left:50%;transform:translateX(-50%);font-size:.62rem;white-space:nowrap;background:var(--surface);border-radius:6px;padding:0 4px;pointer-events:none}
+.ozone .ocount{position:absolute;top:-6px;right:-6px;background:var(--primary);color:var(--surface);border-radius:50%;font-size:.65rem;font-style:normal;width:16px;height:16px;line-height:16px;pointer-events:none}

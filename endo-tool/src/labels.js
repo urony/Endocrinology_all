@@ -22,6 +22,12 @@ const LABEL_SETS = {
     { x: 50, y: 49, l: 'ליבה', e: 'Medulla', ha: ['מדולה', 'ליבת יותרת הכליה'], d: 'מפרישה אדרנלין ונוראדרנלין.' },
     { x: 50, y: 89, l: 'כליה', e: 'Kidney', d: 'הבלוטה יושבת מעליה.' },
   ] },
+  parathyroid: { title: 'בלוטות יותרת התריס', img: 'anat_parathyroid', maxW: 420, ratio: '2/3', tag: 'pth', parts: [
+    { x: 22, y: 59, l: 'בלוטות יותרת התריס', e: 'Parathyroid glands', ha: ['יותרת התריס', 'בלוטת יותרת התריס'], ea: ['parathyroid', 'parathyroid gland'], d: 'לרוב ארבע בלוטות זעירות שמפרישות PTH. בגוף הן בצד האחורי של בלוטת התריס. בציור הן מוצגות על פני הבלוטה כדי שאפשר יהיה לראות אותן.' },
+    { x: 87, y: 66, l: 'בלוטת התריס', e: 'Thyroid gland', ha: ['תריס'], ea: ['thyroid'], d: 'תאי C שבה מפרישים קלציטונין.' },
+    { x: 50, y: 19, l: 'סחוס התריס', e: 'Thyroid cartilage', ha: ['גרוגרת'], ea: ["adam's apple"], d: 'סחוס בגרון, מעל הבלוטה.' },
+    { x: 50, y: 91, l: 'קנה הנשימה', e: 'Trachea', ha: ['קנה'], d: 'נמשך כלפי מטה מהגרון.' },
+  ] },
   pancreas: { title: 'לבלב', img: 'anat_pancreas', maxW: 600, ratio: '4/3', tag: 'pancreas', parts: [
     { x: 25, y: 56, l: 'ראש הלבלב', e: 'Head of pancreas', ha: ['ראש'], ea: ['head'], d: 'צמוד לתריסריון.' },
     { x: 49, y: 39, l: 'גוף הלבלב', e: 'Body of pancreas', ha: ['גוף'], ea: ['body'], d: 'מאחורי הקיבה.' },

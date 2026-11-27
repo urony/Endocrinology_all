@@ -29,6 +29,10 @@ window.runBot = async function (ids, opt = {}) {
         const chip = all('.lg-chip')[0];
         if (chip) { const c = chip.dataset.c; click(chip); const d = lg.querySelector(`.lg-dot[data-d="${c}"]`); d && d.click(); continue; }
       }
+      /* גרירה אל הגוף: בוחרים תסמין ומנסים איברים עד שמונח */
+      const oc = all('.ochip')[0];
+      if (oc) { const c = oc.dataset.c, n = root.querySelectorAll('[data-z]').length; for (let z = 0; z < n && root.querySelector('.ochip[data-c="' + c + '"]'); z++) { root.querySelector('.ochip[data-c="' + c + '"]').click(); root.querySelector('[data-z="' + z + '"]').click(); } continue; }
+      if (root.querySelector('.odrag')) { const nx = all('[data-next]')[0]; if (nx) { click(nx); continue; } }
       const modeBtn = all('[data-m="he"]')[0]; if (modeBtn) { click(modeBtn); continue; }
       const gone = btnText(/^(המשך|הבא|לסיכום|למטופל הבא|לתקלה הבאה|להורמון הבא|לביקור הבא|לסיום המעקב|לקבל מידע נוסף|ממשיכים|סיימתי לחקור|חקרתי הכול)|ממשיכים|המשך ←|הבא ←|לסיכום|המשמרת/);
       if (gone && !gone.matches('[data-next]')) { click(gone); continue; }

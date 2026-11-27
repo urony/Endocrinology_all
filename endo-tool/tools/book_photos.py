@@ -21,6 +21,7 @@ PICKS = {
     "ph_xray": (37, (0.000, 0.00, 1.000, 1.00)),
     "ph_cretin": (75, (0.000, 0.00, 1.000, 0.82)),
     "ph_retina": (149, (0.000, 0.00, 1.000, 0.93)),
+    "anat_parathyroid": (120, (0.000, 0.00, 0.630, 1.00)),
 }
 
 
@@ -51,6 +52,14 @@ def main(pdf):
             name, (l, t, r, b) = wanted[n]
             w, h = im.size
             crop = im.crop((round(l * w), round(t * h), round(r * w), round(b * h)))
+            if name == "anat_parathyroid":
+                # pointer lines on the right side give the answer away: mirror the clean left half
+                cw, ch = crop.size
+                cx = round(cw * 0.495)
+                half = crop.crop((0, 0, cx, ch))
+                crop = Image.new("RGB", (cx * 2, ch), "white")
+                crop.paste(half, (0, 0))
+                crop.paste(half.transpose(Image.FLIP_LEFT_RIGHT), (cx, 0))
             crop.thumbnail((900, 900))
             crop.save(os.path.join(OUT, name + ".webp"), "WEBP", quality=84)
             done += 1
