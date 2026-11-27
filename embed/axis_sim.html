@@ -1,0 +1,2453 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>מעבדת הצירים ההורמונליים</title>
+  <meta name="description" content="סימולטור אינטראקטיבי ללימוד צירים הורמונליים, משוב שלילי והפרעות אנדוקריניות">
+  <style>
+/* ==========================================================================
+   עיצוב: "מעבדה ביולוגית" כהה. RTL מלא.
+   ========================================================================== */
+:root {
+  --bg: #07111f;
+  --bg2: #0c1b2e;
+  --panel: rgba(255, 255, 255, 0.05);
+  --panel-border: rgba(255, 255, 255, 0.1);
+  --text: #e8eefc;
+  --muted: #9fb0cc;
+  --accent: #38bdf8;
+  --low: #38bdf8;
+  --normal: #4ade80;
+  --high: #fb923c;
+  --good: #4ade80;
+  --bad: #fb7185;
+  --radius: 18px;
+  --font: "Segoe UI", "Heebo", "Assistant", Arial, system-ui, sans-serif;
+}
+
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0;
+  font-family: var(--font);
+  color: var(--text);
+  background:
+    radial-gradient(1200px 600px at 85% -10%, rgba(56, 189, 248, 0.14), transparent 60%),
+    radial-gradient(900px 500px at 0% 10%, rgba(74, 222, 128, 0.09), transparent 60%),
+    var(--bg);
+  min-height: 100vh;
+  line-height: 1.55;
+}
+[hidden] { display: none !important; }
+button { font-family: inherit; color: inherit; cursor: pointer; }
+h1, h2, h3, p { margin: 0; }
+
+/* ---------- סרגל עליון ---------- */
+.topbar {
+  display: flex; align-items: center; padding: 12px 20px;
+  border-bottom: 1px solid var(--panel-border);
+  background: rgba(7, 17, 31, 0.8); backdrop-filter: blur(8px);
+  position: sticky; top: 0; z-index: 20;
+}
+.brand {
+  display: flex; align-items: center; gap: 10px; background: none; border: 0;
+  font-size: 1.1rem; font-weight: 700; padding: 4px 6px; border-radius: 10px;
+}
+.credit { margin-inline-start: auto; color: var(--muted); font-size: .9rem; white-space: nowrap; }
+.brand:hover { background: var(--panel); }
+.brand-mark { display: grid; place-items: center; }
+
+main { max-width: 1280px; margin: 0 auto; padding: 24px 20px 40px; }
+.foot { text-align: center; color: var(--muted); font-size: 0.85rem; padding: 18px; }
+
+/* ---------- בית ---------- */
+.hero { max-width: 760px; margin: 12px 0 28px; }
+.hero h1 { font-size: clamp(1.7rem, 4vw, 2.5rem); line-height: 1.2; margin-bottom: 12px; }
+.hero p { color: var(--muted); font-size: 1.1rem; }
+
+.axis-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 18px; }
+.axis-card {
+  display: flex; flex-direction: column; gap: 14px; text-align: right;
+  background: linear-gradient(160deg, rgba(255,255,255,0.07), rgba(255,255,255,0.02));
+  border: 1px solid var(--panel-border); border-radius: 22px; padding: 18px;
+  transition: transform .2s, border-color .2s, box-shadow .2s;
+}
+.axis-card:hover, .axis-card:focus-visible {
+  transform: translateY(-3px); border-color: var(--accent);
+  box-shadow: 0 10px 30px rgba(0,0,0,.35), 0 0 0 1px var(--accent) inset; outline: none;
+}
+.axis-icon {
+  height: 150px; border-radius: 16px; display: grid; place-items: center;
+  background: radial-gradient(circle at 50% 40%, color-mix(in srgb, var(--accent) 28%, transparent), rgba(0,0,0,.25) 70%);
+}
+.axis-icon svg { height: 130px; width: auto; }
+.axis-card h3 { font-size: 1.35rem; }
+.axis-card p { color: var(--muted); margin: 4px 0 10px; }
+.pill {
+  display: inline-block; font-size: .85rem; padding: 3px 12px; border-radius: 999px;
+  background: color-mix(in srgb, var(--accent) 22%, transparent); color: var(--text);
+  border: 1px solid color-mix(in srgb, var(--accent) 55%, transparent);
+}
+.modes-intro { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 16px; margin-top: 26px; }
+.modes-intro div { background: var(--panel); border: 1px solid var(--panel-border); border-radius: 16px; padding: 14px 16px; }
+.modes-intro b { display: block; margin-bottom: 4px; }
+.modes-intro span { color: var(--muted); }
+
+/* ---------- סרגל ציר ---------- */
+.axis-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 14px; margin-bottom: 18px; }
+.axis-bar h2 { font-size: 1.5rem; flex: 1; min-width: 160px; }
+.btn {
+  background: var(--panel); border: 1px solid var(--panel-border); border-radius: 12px;
+  padding: 9px 16px; font-size: 1rem; font-weight: 600; transition: background .15s, transform .1s;
+}
+.btn:hover:not(:disabled) { background: rgba(255,255,255,.12); }
+.btn:active:not(:disabled) { transform: translateY(1px); }
+.btn:disabled { opacity: .45; cursor: not-allowed; }
+.btn.ghost { background: transparent; display: inline-flex; align-items: center; gap: 6px; }
+.btn.primary { background: var(--accent); color: #04121f; border-color: transparent; }
+.btn.primary:hover:not(:disabled) { background: color-mix(in srgb, var(--accent) 85%, #fff); }
+.btn.wide { width: 100%; margin-top: 12px; padding: 12px; }
+:focus-visible { outline: 3px solid #fde68a; outline-offset: 2px; }
+
+.tabs { display: inline-flex; background: var(--panel); border: 1px solid var(--panel-border); border-radius: 14px; padding: 4px; }
+.tabs button { background: none; border: 0; border-radius: 10px; padding: 8px 18px; font-weight: 700; font-size: 1rem; color: var(--muted); }
+.tabs button.on { background: var(--accent); color: #04121f; }
+
+/* ---------- פריסה ---------- */
+.workspace {
+  display: grid; gap: 16px; align-items: start;
+  grid-template-columns: minmax(0, 1.2fr) minmax(320px, 0.8fr);
+  grid-template-areas:
+    "stage mode"
+    "stage caption"
+    "stage levels"
+    "stage explain";
+}
+.area-mode { grid-area: mode; }
+.area-stage { grid-area: stage; position: sticky; top: 70px; }
+.area-caption { grid-area: caption; }
+.area-levels { grid-area: levels; }
+.area-explain { grid-area: explain; }
+
+.card { background: var(--panel); border: 1px solid var(--panel-border); border-radius: var(--radius); padding: 16px 18px; }
+.card h3 { font-size: 1.1rem; margin-bottom: 8px; }
+.hint { color: var(--muted); font-size: .95rem; margin-bottom: 10px; }
+
+/* ---------- במה (SVG) ---------- */
+.stage {
+  position: relative; border-radius: 22px; overflow: hidden;
+  border: 1px solid var(--panel-border);
+  background:
+    radial-gradient(500px 360px at 50% 30%, rgba(56,189,248,.10), transparent 70%),
+    radial-gradient(400px 300px at 50% 85%, rgba(74,222,128,.07), transparent 70%),
+    #08182a;
+  background-size: auto;
+}
+.stage::before {
+  content: ""; position: absolute; inset: 0; pointer-events: none; opacity: .5;
+  background-image: radial-gradient(rgba(255,255,255,.07) 1px, transparent 1px); background-size: 26px 26px;
+}
+#stage { display: block; width: 100%; height: auto; max-height: 82vh; direction: ltr; position: relative; font-family: var(--font); }
+.stage-badge {
+  position: absolute; top: 12px; right: 12px; z-index: 2; max-width: 70%;
+  padding: 6px 14px; border-radius: 999px; font-weight: 700; font-size: .95rem;
+  background: rgba(8,20,36,.85); border: 1px solid var(--panel-border);
+}
+.stage-badge.ph-normal { border-color: var(--normal); }
+.stage-badge.ph-disturbance { border-color: #f472b6; }
+.stage-badge.ph-response { border-color: #fbbf24; }
+.stage-badge.ph-final { border-color: var(--accent); }
+
+/* צינורות וקשתות */
+.tube { fill: none; stroke: rgba(148,197,255,.13); stroke-width: 14; stroke-linecap: round; transition: opacity .5s; }
+.arrowhead { fill: none; stroke: rgba(200,220,255,.55); stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+.fb-line { fill: none; stroke-dasharray: 8 8; stroke-linecap: round; }
+.fb-line.sign-minus { stroke: #fb7185; }
+.fb-line.sign-plus { stroke: #4ade80; }
+.fb-line.blocked, .fb-line.ghost { stroke: #94a3b8; }
+.fb-line.ghost { stroke-width: 2.5; }
+.fb-end .tbar { stroke: #fb7185; stroke-width: 5; stroke-linecap: round; }
+.fb-end.sign-plus .arrow-plus { fill: #4ade80; }
+.plus-badge circle { fill: #052e1a; stroke: #4ade80; stroke-width: 2; }
+.plus-badge path { stroke: #4ade80; stroke-width: 2.2; fill: none; stroke-linecap: round; }
+.xmark { opacity: 0; transition: opacity .4s; }
+.xmark circle { fill: #1e293b; stroke: #94a3b8; stroke-width: 2; }
+.xmark path { stroke: #fda4af; stroke-width: 3; stroke-linecap: round; }
+.particle { pointer-events: none; }
+
+/* צמתים (איברים) */
+.node { transition: opacity .6s; }
+.node.hidden { opacity: 0; pointer-events: none; }
+.node .glow { opacity: 0; filter: url(#blur20); transition: opacity .3s; }
+.node .halo { fill: none; stroke: #fde68a; stroke-width: 3; stroke-dasharray: 9 7; opacity: 0; }
+.node.hl .halo { opacity: 1; animation: haloPulse 1.5s ease-in-out infinite; }
+@keyframes haloPulse { 0%, 100% { stroke-opacity: .35; } 50% { stroke-opacity: 1; } }
+
+.node { --organ-fill: #f0907a; }
+.node[data-shape="hypothalamus"] { --organ-fill: #f9a8d4; }
+.node[data-shape="pituitary"] { --organ-fill: #fdba74; }
+.node[data-shape="thyroid"] { --organ-fill: #f0907a; }
+.node[data-shape="adrenal"] { --organ-fill: #fbbf24; }
+.node[data-shape="liver"] { --organ-fill: #c2603f; }
+.node[data-shape="body"] { --organ-fill: #7dd3fc; }
+.node[data-shape="bone"] { --organ-fill: #f1e9d2; }
+.node[data-shape="lymphocyte"] { --organ-fill: #fca5a5; }
+.node[data-shape="lungTumor"] { --organ-fill: #c084fc; }
+.node[data-shape="pill"] { --organ-fill: #fb7185; }
+
+.node .ctx { fill: #cbd5e1; fill-opacity: .22; stroke: #cbd5e1; stroke-opacity: .45; stroke-width: 1.5; }
+.node .ctx-line { fill: none; stroke: #e2e8f0; stroke-opacity: .38; stroke-width: 2; stroke-linecap: round; }
+.node .ctx-line.thick { stroke-width: 3.5; stroke-opacity: .5; }
+.node .ctx-line.light { stroke-opacity: .25; }
+.node .organ-body { fill: var(--organ-fill); stroke: rgba(255,255,255,.75); stroke-width: 2; }
+.node .organ-body.post { fill: color-mix(in srgb, var(--organ-fill) 70%, #000); }
+.node .shine { fill: #fff; opacity: .24; }
+.node .med { fill: #7c2d12; opacity: .55; }
+.node .gb { fill: #4ade80; opacity: .85; }
+.node .nuc { fill: #6b21a8; opacity: .8; }
+.node .pill-half { fill: #f8fafc; stroke: rgba(255,255,255,.75); stroke-width: 2; }
+.node .unknown-ring { fill: rgba(148,163,184,.12); stroke: #94a3b8; stroke-width: 3; stroke-dasharray: 7 7; }
+.node .unknown-q { fill: #cbd5e1; font-size: 46px; font-weight: 700; }
+
+.node .illus { transition: transform 1s ease, filter 1s ease; transform-box: fill-box; transform-origin: center; }
+.node[data-status="hyper"] .illus { transform: scale(1.16); filter: drop-shadow(0 0 12px rgba(255,120,120,.85)); }
+.node[data-status="atrophy"] .illus { transform: scale(.8); filter: saturate(.35) brightness(.85); }
+.node[data-status="destroyed"] .illus { filter: grayscale(.95) brightness(.62); }
+.node[data-status="resistant"] .illus { filter: saturate(.4) brightness(.9) drop-shadow(0 0 8px rgba(148,163,184,.7)); }
+.node[data-status="adenoma"] .illus { filter: drop-shadow(0 0 10px rgba(192,132,252,.7)); }
+
+.node .overlay { pointer-events: none; }
+.node .ov-adenoma, .node .ov-crack { opacity: 0; transition: opacity .8s; }
+.node .ov-adenoma circle { fill: #a855f7; stroke: #fff; stroke-width: 2.5; }
+.node .ov-adenoma circle.core { fill: #581c87; stroke: none; }
+.node[data-status="adenoma"] .ov-adenoma { opacity: 1; }
+.node .ov-crack { fill: none; stroke: #f8fafc; stroke-width: 3.5; stroke-linecap: round; stroke-linejoin: round; }
+.node[data-status="destroyed"] .ov-crack { opacity: .85; }
+
+.node .label rect { fill: rgba(8,20,36,.8); stroke: rgba(255,255,255,.16); }
+.node .label text { fill: #eaf1ff; font-size: 18px; font-weight: 600; }
+.node.external .label text { fill: #ffd9a8; }
+
+/* שבבי רמה על התרשים */
+.chip { transition: opacity .4s; }
+.chip.hidden { opacity: 0; }
+.chip rect { fill: rgba(8,20,36,.9); stroke-width: 2; }
+.chip-text { fill: #fff; font-size: 17px; font-weight: 700; }
+.chip .bar { fill: rgba(255,255,255,.15); transition: fill .3s; }
+.chip .bar.lv-low { fill: var(--low); }
+.chip .bar.lv-normal { fill: var(--normal); }
+.chip .bar.lv-high { fill: var(--high); }
+
+/* ---------- בקרות ---------- */
+.controls { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 12px; }
+.controls.disabled { opacity: .4; pointer-events: none; }
+.icon-btn {
+  width: 44px; height: 44px; display: grid; place-items: center; border-radius: 50%;
+  background: var(--panel); border: 1px solid var(--panel-border);
+}
+.icon-btn:hover:not(:disabled) { background: rgba(255,255,255,.14); }
+.icon-btn:disabled { opacity: .35; cursor: not-allowed; }
+.icon-btn.primary { width: 52px; height: 52px; background: var(--accent); color: #04121f; border-color: transparent; }
+.dots { display: flex; gap: 8px; margin-inline: 8px; flex: 1; min-width: 80px; justify-content: center; }
+.dot { width: 14px; height: 14px; border-radius: 50%; border: 2px solid var(--muted); background: transparent; padding: 0; transition: .2s; }
+.dot.done { background: var(--muted); }
+.dot.on { background: var(--accent); border-color: var(--accent); transform: scale(1.25); }
+.speed { display: flex; align-items: center; gap: 6px; color: var(--muted); font-size: .9rem; }
+.speed select { background: var(--bg2); color: var(--text); border: 1px solid var(--panel-border); border-radius: 8px; padding: 6px 8px; font-size: 1rem; font-family: inherit; }
+
+.legend { display: flex; flex-wrap: wrap; gap: 8px 18px; margin-top: 10px; color: var(--muted); font-size: .85rem; }
+.legend span { display: inline-flex; align-items: center; gap: 6px; }
+.lg { display: inline-block; width: 26px; height: 0; border-top: 3px dashed; }
+.lg-minus { border-color: #fb7185; }
+.lg-plus { border-color: #4ade80; }
+.lg-block { border-color: #94a3b8; }
+.lg-bars .b { display: inline-block; width: 5px; border-radius: 1px; background: var(--muted); }
+.lg-bars .b1 { height: 8px; } .lg-bars .b2 { height: 12px; } .lg-bars .b3 { height: 16px; }
+
+/* ---------- פאנל מצב למידה ---------- */
+.chips { display: flex; flex-direction: column; gap: 8px; }
+.chip-btn {
+  display: flex; justify-content: space-between; align-items: center; gap: 10px; text-align: right;
+  background: rgba(255,255,255,.04); border: 1px solid var(--panel-border); border-radius: 14px; padding: 10px 14px;
+  transition: .15s;
+}
+.chip-btn:hover { background: rgba(255,255,255,.1); }
+.chip-btn.on { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 16%, transparent); box-shadow: 0 0 0 1px var(--accent) inset; }
+.chip-name { font-weight: 700; }
+.chip-tag { font-size: .75rem; padding: 2px 9px; border-radius: 999px; white-space: nowrap; background: rgba(255,255,255,.09); color: var(--muted); }
+.t-primary-hyper, .t-secondary-hyper { color: #fdba74; }
+.t-primary-hypo, .t-secondary-hypo, .t-tertiary-hypo { color: #7dd3fc; }
+.t-ectopic, .t-exogenous { color: #f9a8d4; }
+.t-normal { color: #86efac; }
+
+/* ---------- פאנל מצב אבחון ---------- */
+.diag-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; }
+.score { font-size: .9rem; padding: 3px 12px; border-radius: 999px; background: rgba(255,255,255,.08); }
+.options { display: flex; flex-direction: column; gap: 8px; margin-top: 6px; }
+.opt {
+  display: flex; align-items: center; gap: 12px; text-align: right; padding: 11px 14px; border-radius: 14px; font-size: 1rem; font-weight: 600;
+  background: rgba(255,255,255,.04); border: 1px solid var(--panel-border);
+}
+.opt:hover:not(:disabled) { background: rgba(255,255,255,.1); }
+.radio-dot { flex: none; width: 18px; height: 18px; border-radius: 50%; border: 2px solid var(--muted); }
+.opt.sel { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 16%, transparent); }
+.opt.sel .radio-dot { border-color: var(--accent); background: radial-gradient(circle, var(--accent) 45%, transparent 50%); }
+.opt.right { border-color: var(--good); background: rgba(74,222,128,.14); }
+.opt.right .radio-dot { border-color: var(--good); background: var(--good); }
+.opt.wrong { border-color: var(--bad); background: rgba(251,113,133,.14); }
+.opt.wrong .radio-dot { border-color: var(--bad); background: var(--bad); }
+.opt:disabled { cursor: default; color: var(--text); }
+.result { display: flex; flex-direction: column; gap: 4px; margin-top: 12px; padding: 12px 14px; border-radius: 14px; }
+.result.ok { background: rgba(74,222,128,.14); border: 1px solid var(--good); }
+.result.bad { background: rgba(251,113,133,.14); border: 1px solid var(--bad); }
+.result b { font-size: 1.15rem; }
+.result .sub { color: var(--muted); font-size: .9rem; }
+.row { display: flex; gap: 10px; margin-top: 12px; flex-wrap: wrap; }
+
+/* ---------- כיתוב, רמות, הסבר ---------- */
+.cap-step { color: var(--muted); font-size: .85rem; margin-bottom: 2px; }
+#panel-caption h3 { font-size: 1.15rem; margin-bottom: 6px; }
+#panel-caption h3.ph-disturbance { color: #f9a8d4; }
+#panel-caption h3.ph-response { color: #fcd34d; }
+#panel-caption h3.ph-final { color: #7dd3fc; }
+#panel-caption h3.ph-normal { color: #86efac; }
+#panel-caption p { min-height: 3.2em; }
+
+.levels { display: flex; flex-direction: column; gap: 6px; }
+.level-row { display: flex; align-items: center; gap: 10px; padding: 6px 10px; border-radius: 12px; background: rgba(255,255,255,.04); transition: opacity .4s, max-height .4s, padding .4s; }
+.level-row.ext[data-state="none"] { display: none; }
+.glyph { flex: none; display: grid; place-items: center; }
+.lv-name { flex: 1; display: flex; flex-direction: column; line-height: 1.25; min-width: 0; }
+.lv-name b { font-size: 1rem; direction: ltr; text-align: right; }
+.lv-name span { color: var(--muted); font-size: .8rem; }
+.lv-pill { min-width: 62px; text-align: center; font-weight: 700; font-size: .9rem; padding: 3px 10px; border-radius: 999px; border: 1px solid transparent; }
+.level-row[data-state="low"] .lv-pill { background: rgba(56,189,248,.18); color: var(--low); border-color: var(--low); }
+.level-row[data-state="normal"] .lv-pill { background: rgba(74,222,128,.15); color: var(--normal); border-color: rgba(74,222,128,.5); }
+.level-row[data-state="high"] .lv-pill { background: rgba(251,146,60,.2); color: var(--high); border-color: var(--high); }
+
+.ex-row { margin-top: 8px; }
+.ex-row b { color: var(--accent); font-size: .95rem; }
+.ex-row p { color: var(--text); }
+
+/* ---------- מובייל וטאבלט ---------- */
+@media (max-width: 980px) {
+  main { padding: 16px 12px 32px; }
+  .workspace {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: "mode" "stage" "caption" "levels" "explain";
+  }
+  .area-stage { position: static; }
+  #stage { max-height: none; }
+  .topbar { padding: 10px 12px; }
+  .axis-bar h2 { flex-basis: 100%; order: -1; }
+  .tabs { width: 100%; }
+  .tabs button { flex: 1; }
+  .stage-badge { font-size: .8rem; padding: 4px 10px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .node.hl .halo { animation: none; }
+  * { scroll-behavior: auto !important; }
+}
+
+</style>
+<style>.topbar .credit{font-size:.75rem}.hero{padding-block:8px}.hero h1{font-size:1.25rem}</style>
+</head>
+<body>
+
+  <!-- הגדרות גרפיות משותפות: צורות חלקיקים ומסנן טשטוש -->
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+    <defs>
+      <circle id="p-circle" r="6"/>
+      <path id="p-diamond" d="M0,-8 L7,0 L0,8 L-7,0Z"/>
+      <path id="p-triangle" d="M0,-8 L8,6 L-8,6Z"/>
+      <rect id="p-square" x="-6" y="-6" width="12" height="12" rx="1.5"/>
+      <path id="p-hexagon" d="M7,0 L3.5,6 L-3.5,6 L-7,0 L-3.5,-6 L3.5,-6Z"/>
+      <rect id="p-capsule" x="-9" y="-5" width="18" height="10" rx="5"/>
+      <path id="p-antibody" d="M0,9 V0 M0,0 L-7,-8 M0,0 L7,-8" fill="none" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
+      <filter id="blur20" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="20"/></filter>
+    </defs>
+  </svg>
+
+  <header class="topbar">
+    <button class="brand" id="btn-home" type="button" aria-label="חזרה למסך הראשי">
+      <span class="brand-mark" aria-hidden="true">
+        <svg viewBox="-12 -12 24 24" width="26" height="26"><circle r="3.4" fill="#4ade80"/><circle r="10" fill="none" stroke="#38bdf8" stroke-width="1.6" stroke-dasharray="3 3"/><circle cx="10" r="2.2" fill="#fbbf24"/><circle cx="-7" cy="-7" r="2" fill="#f87171"/></svg>
+      </span>
+      <span>מעבדת הצירים ההורמונליים</span>
+    </button>
+    <span class="credit" id="credit">פותח על ידי אורי העליון</span>
+  </header>
+
+  <main>
+    <!-- מסך בית -->
+    <section id="home" class="screen">
+      <div class="hero">
+        <h1>איך הגוף שומר על איזון הורמונלי?</h1>
+        <p>בחרו ציר הורמונלי, צפו בהורמונים נעים בין האיברים, ובדקו איך משוב שלילי מגיב כשמשהו משתבש. אפשר ללמוד כל מצב קליני, או לנסות לאבחן מקרה מסתורי.</p>
+      </div>
+      <div class="axis-grid" id="axis-grid"></div>
+      <div class="modes-intro">
+        <div><b>מצב למידה</b><span>בוחרים מצב קליני וצופים בהסבר שלב אחר שלב, מהציר התקין ועד המצב החדש.</span></div>
+        <div><b>מצב אבחון</b><span>מקרה אקראי ללא שם וללא רמזים. מתבוננים בהורמונים ובמשוב ומזהים את האבחנה.</span></div>
+      </div>
+    </section>
+
+    <!-- מסך ציר -->
+    <section id="axis" class="screen" hidden>
+      <div class="axis-bar">
+        <button class="btn ghost" id="btn-back" type="button">
+          <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M9 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          כל הצירים
+        </button>
+        <h2 id="axis-title"></h2>
+        <div class="tabs" role="tablist" aria-label="מצב עבודה">
+          <button role="tab" type="button" data-mode="learn" id="tab-learn">מצב למידה</button>
+          <button role="tab" type="button" data-mode="diag" id="tab-diag">מצב אבחון</button>
+        </div>
+      </div>
+
+      <div class="workspace">
+        <div class="area-mode card" id="panel-mode"></div>
+
+        <div class="area-stage">
+          <div class="stage">
+            <svg id="stage" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="תרשים אינטראקטיבי של הציר ההורמונלי"></svg>
+            <div class="stage-badge" id="stage-badge" aria-live="polite"></div>
+          </div>
+          <div class="controls" id="controls">
+            <button class="icon-btn" id="c-prev" type="button" aria-label="שלב קודם" title="שלב קודם">
+              <svg viewBox="0 0 24 24" width="22" height="22"><path d="M17 5v14M15 12L7 6v12z" fill="currentColor" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>
+            </button>
+            <button class="icon-btn primary" id="c-play" type="button" aria-label="השהיה"></button>
+            <button class="icon-btn" id="c-next" type="button" aria-label="שלב הבא" title="שלב הבא">
+              <svg viewBox="0 0 24 24" width="22" height="22"><path d="M7 5v14M9 12l8-6v12z" fill="currentColor" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>
+            </button>
+            <button class="icon-btn" id="c-restart" type="button" aria-label="התחלה מחדש" title="התחלה מחדש">
+              <svg viewBox="0 0 24 24" width="22" height="22"><path d="M4 12a8 8 0 1 0 3-6.2M4 4v5h5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </button>
+            <div class="dots" id="dots" aria-label="התקדמות בשלבים"></div>
+            <label class="speed">
+              <span>מהירות</span>
+              <select id="c-speed" aria-label="מהירות האנימציה">
+                <option value="0.5">0.5×</option>
+                <option value="1" selected>1×</option>
+                <option value="1.5">1.5×</option>
+                <option value="2">2×</option>
+              </select>
+            </label>
+          </div>
+          <div class="legend">
+            <span><i class="lg lg-minus"></i> עיכוב (משוב שלילי)</span>
+            <span><i class="lg lg-plus"></i> גירוי</span>
+            <span><i class="lg lg-block"></i> משוב שאינו פועל</span>
+            <span class="lg-bars"><i class="b b1"></i><i class="b b2"></i><i class="b b3"></i> רמה: נמוך / תקין / גבוה</span>
+          </div>
+        </div>
+
+        <div class="area-caption card" id="panel-caption"></div>
+        <div class="area-levels card" id="panel-levels"></div>
+        <div class="area-explain card" id="panel-explain" hidden></div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="foot">כלי לימוד בלבד. המודל איכותי ומפושט, ואינו מחליף ייעוץ רפואי.</footer>
+
+  <script>
+/* ==========================================================================
+   core.js — רישום צירים ומחלות, וחישוב מצב לכל שלב באנימציה.
+   הקובץ אינו תלוי ב-DOM, ולכן גם סקריפט הבדיקה (tests/validate.js) משתמש בו.
+   ========================================================================== */
+(function (root) {
+  'use strict';
+
+  /** רמות איכותיות. הערכים המספריים משמשים רק לתדירות חלקיקים ולאנימציה. */
+  const LEVEL_VALUE = { none: 0, low: 0.18, normal: 0.5, high: 0.92 };
+  const LEVEL_HE = { low: 'נמוך', normal: 'תקין', high: 'גבוה' };
+
+  /** המרת ערך רציף (בזמן אנימציה) לאחת משלוש הרמות. */
+  function levelState(v) {
+    if (v <= 0.3) return 'low';
+    if (v >= 0.7) return 'high';
+    return 'normal';
+  }
+
+  /** שמות שלבים ניטרליים — משמשים במצב אבחון, כדי לא לחשוף מידע על המחלה. */
+  const PHASE_NEUTRAL_HE = {
+    normal: 'מצב תקין',
+    disturbance: 'משהו משתנה במערכת',
+    response: 'תגובת הציר',
+    final: 'המצב החדש',
+  };
+
+  const axes = {};
+  const order = [];
+
+  function registerAxis(axis) {
+    if (axes[axis.id]) throw new Error('axis already registered: ' + axis.id);
+    axis.diseases = axis.diseases || [];
+    axes[axis.id] = axis;
+    order.push(axis.id);
+    order.sort((a, b) => (axes[a].order || 99) - (axes[b].order || 99));
+  }
+
+  function registerDiseases(axisId, list) {
+    const axis = axes[axisId];
+    if (!axis) throw new Error('unknown axis: ' + axisId);
+    list.forEach((d) => {
+      d.axisId = axisId;
+      axis.diseases.push(d);
+    });
+  }
+
+  function getAxis(id) { return axes[id]; }
+  function listAxes() { return order.map((id) => axes[id]); }
+  function getDisease(axisId, diseaseId) {
+    return axes[axisId].diseases.find((d) => d.id === diseaseId);
+  }
+
+  /** רצף השלבים המלא של מחלה: שלב פתיחה תקין של הציר + שלבי המחלה. */
+  function stepsOf(axis, disease) {
+    if (disease.noIntro || !axis.introStep) return disease.steps;
+    return [axis.introStep].concat(disease.steps);
+  }
+
+  /** רמות ההתחלה: כל ההורמונים של הציר במצב תקין, ההורמונים החיצוניים כבויים. */
+  function baseLevels(axis) {
+    const out = {};
+    Object.keys(axis.hormones).forEach((h) => {
+      out[h] = axis.hormones[h].external ? 'none' : 'normal';
+    });
+    return out;
+  }
+
+  /**
+   * המצב המצטבר אחרי שלב i (כולל). i = -1 → המצב ההתחלתי.
+   * מחזיר: levels (שמות רמות), status (מצב איברים), shown (צמתים חיצוניים שמוצגים),
+   * blocked (קשתות משוב שאינן פועלות).
+   */
+  function stateAt(axis, disease, i) {
+    const steps = stepsOf(axis, disease);
+    const state = {
+      levels: baseLevels(axis),
+      status: {},
+      shown: new Set(),
+      blocked: new Set(),
+    };
+    for (let k = 0; k <= i && k < steps.length; k++) {
+      const s = steps[k];
+      Object.assign(state.levels, s.levels || {});
+      Object.assign(state.status, s.status || {});
+      (s.show || []).forEach((n) => state.shown.add(n));
+      (s.blocked || []).forEach((b) => state.blocked.add(b));
+    }
+    return state;
+  }
+
+  root.ENDO = {
+    LEVEL_VALUE,
+    LEVEL_HE,
+    PHASE_NEUTRAL_HE,
+    levelState,
+    registerAxis,
+    registerDiseases,
+    getAxis,
+    listAxes,
+    getDisease,
+    stepsOf,
+    baseLevels,
+    stateAt,
+  };
+})(typeof window !== 'undefined' ? window : globalThis);
+
+</script>
+  <script>
+/* ==========================================================================
+   illustrations.js — איורי האיברים (SVG) ופורטים לחיבור זרימות.
+   כל איור מצויר סביב (0,0). אלמנטים עם class="organ-body" נצבעים לפי מצב האיבר.
+   ports: נקודות היציאה/כניסה של זרימות (t=למעלה, b=למטה, l=שמאל, r=ימין).
+   adenoma: מיקום הגוש כשיש אדנומה. halo: רדיוסי טבעת ההדגשה.
+   ========================================================================== */
+(function (root) {
+  'use strict';
+
+  const I = {};
+
+  I.hypothalamus = {
+    ports: { t: [0, -76], b: [0, 62], l: [-110, -8], r: [110, -8] },
+    adenoma: [34, 20],
+    halo: [118, 78],
+    svg: `
+      <path class="ctx" d="M-100,8 C-112,-32 -78,-62 -42,-58 C-26,-74 24,-74 40,-58 C78,-62 112,-30 100,6 C96,28 70,38 48,34 L-48,34 C-76,38 -96,28 -100,8Z"/>
+      <path class="ctx-line" d="M-62,-30 C-44,-46 -22,-30 -6,-44 M12,-42 C30,-54 52,-40 64,-26 M-72,-4 C-52,-18 -36,-6 -22,-16 M20,-14 C40,-24 60,-12 80,-18 M-40,14 C-26,6 -14,16 0,8"/>
+      <path class="organ-body" d="M-7,40 L7,40 L4,62 L-4,62Z"/>
+      <ellipse class="organ-body" cx="0" cy="26" rx="36" ry="21"/>
+      <ellipse class="shine" cx="-10" cy="19" rx="17" ry="6"/>`,
+  };
+
+  I.pituitary = {
+    ports: { t: [0, -52], b: [0, 42], l: [-64, 6], r: [64, 6] },
+    adenoma: [-30, -4],
+    halo: [76, 58],
+    svg: `
+      <path class="ctx-line thick" d="M-66,16 Q0,76 66,16"/>
+      <path class="organ-body stalk" d="M-5,-50 L5,-50 L4,-14 L-4,-14Z"/>
+      <ellipse class="organ-body" cx="-12" cy="8" rx="34" ry="27"/>
+      <ellipse class="organ-body post" cx="27" cy="5" rx="17" ry="19"/>
+      <ellipse class="shine" cx="-20" cy="-2" rx="16" ry="6"/>`,
+  };
+
+  I.thyroid = {
+    ports: { t: [0, -66], b: [0, 66], l: [-72, 0], r: [72, 0] },
+    adenoma: [-40, 8],
+    halo: [88, 78],
+    svg: `
+      <rect class="ctx" x="-12" y="-64" width="24" height="128" rx="11"/>
+      <path class="ctx-line" d="M-12,-48 H12 M-12,-34 H12 M-12,-20 H12 M-12,24 H12 M-12,38 H12 M-12,52 H12"/>
+      <path class="organ-body" d="M-9,-20 C-30,-54 -68,-46 -66,-8 C-64,28 -42,50 -23,48 C-11,46 -9,22 -9,-20Z"/>
+      <path class="organ-body" d="M9,-20 C30,-54 68,-46 66,-8 C64,28 42,50 23,48 C11,46 9,22 9,-20Z"/>
+      <rect class="organ-body" x="-16" y="-8" width="32" height="18" rx="7"/>
+      <ellipse class="shine" cx="-42" cy="-20" rx="9" ry="16" transform="rotate(14 -42 -20)"/>`,
+  };
+
+  I.adrenal = {
+    ports: { t: [0, -84], b: [0, 74], l: [-60, -50], r: [60, -50] },
+    adenoma: [30, -54],
+    halo: [86, 96],
+    svg: `
+      <path class="ctx" d="M0,-36 C48,-42 66,0 52,38 C42,66 8,78 -20,68 C-36,62 -32,46 -23,38 C-14,30 -14,14 -24,6 C-36,-8 -34,-30 0,-36Z"/>
+      <path class="ctx-line" d="M18,-20 C34,-8 36,16 28,38 M6,-8 C16,4 16,20 10,34"/>
+      <path class="organ-body" d="M-44,-34 C-36,-78 38,-86 50,-40 C24,-56 -18,-52 -44,-34Z"/>
+      <path class="med" d="M-18,-52 C-8,-64 16,-64 26,-52 C10,-58 -6,-58 -18,-52Z"/>
+      <ellipse class="shine" cx="-8" cy="-62" rx="18" ry="4"/>`,
+  };
+
+  I.liver = {
+    ports: { t: [0, -52], b: [0, 52], l: [-100, 0], r: [100, 0] },
+    adenoma: [30, -10],
+    halo: [112, 70],
+    svg: `
+      <path class="organ-body" d="M-96,-8 C-92,-46 -22,-56 40,-46 C82,-40 102,-20 100,2 C72,38 22,52 -30,44 C-72,40 -100,22 -96,-8Z"/>
+      <path class="ctx-line light" d="M-8,-48 C-14,-20 -10,10 6,44"/>
+      <path class="gb" d="M18,34 C14,46 30,54 38,46 C44,38 32,28 18,34Z"/>
+      <ellipse class="shine" cx="-44" cy="-22" rx="30" ry="8"/>`,
+  };
+
+  I.body = {
+    ports: { t: [0, -74], b: [0, 70], l: [-50, 0], r: [50, 0] },
+    adenoma: [0, 0],
+    halo: [64, 86],
+    svg: `
+      <circle class="organ-body" cx="0" cy="-54" r="16"/>
+      <path class="organ-body" d="M-24,-34 H24 C34,-34 40,-26 40,-14 V22 H27 V72 H5 V26 H-5 V72 H-27 V22 H-40 V-14 C-40,-26 -34,-34 -24,-34Z"/>
+      <ellipse class="shine" cx="-14" cy="-20" rx="6" ry="16"/>`,
+  };
+
+  I.bone = {
+    ports: { t: [0, -40], b: [0, 44], l: [-96, 0], r: [96, 0] },
+    adenoma: [0, 0],
+    halo: [112, 62],
+    svg: `
+      <path class="ctx" d="M-72,26 C-30,6 30,6 72,26 C84,40 52,46 0,36 C-52,46 -84,40 -72,26Z"/>
+      <rect class="organ-body" x="-56" y="-9" width="112" height="18" rx="4"/>
+      <circle class="organ-body" cx="-64" cy="-11" r="14"/><circle class="organ-body" cx="-64" cy="11" r="14"/>
+      <circle class="organ-body" cx="64" cy="-11" r="14"/><circle class="organ-body" cx="64" cy="11" r="14"/>
+      <rect class="shine" x="-52" y="-6" width="104" height="4" rx="2"/>`,
+  };
+
+  /* ---------- מקורות חיצוניים לציר ---------- */
+
+  I.lymphocyte = {
+    ports: { t: [0, -46], b: [0, 46], l: [-46, 0], r: [46, 0] },
+    halo: [58, 58],
+    svg: `
+      <circle class="organ-body" cx="0" cy="0" r="34"/>
+      <circle class="nuc" cx="-4" cy="3" r="17"/>
+      <g class="ctx-line thick"><path d="M0,-34 V-44 M0,-44 l-5,-6 M0,-44 l5,-6"/>
+      <path d="M30,-17 l8,-5 M38,-22 l-1,-8 M38,-22 l7,-3"/>
+      <path d="M-30,-17 l-8,-5 M-38,-22 l1,-8 M-38,-22 l-7,-3"/></g>
+      <ellipse class="shine" cx="-14" cy="-16" rx="12" ry="5"/>`,
+  };
+
+  I.lungTumor = {
+    ports: { t: [0, -48], b: [0, 52], l: [-66, 0], r: [66, 0] },
+    halo: [76, 66],
+    svg: `
+      <path class="ctx" d="M-8,-36 C-44,-44 -64,6 -54,44 C-46,58 -16,52 -8,38Z"/>
+      <path class="ctx" d="M8,-36 C44,-44 64,6 54,44 C46,58 16,52 8,38Z"/>
+      <path class="ctx-line thick" d="M0,-46 V-10 M0,-10 L-12,6 M0,-10 L12,6"/>
+      <circle class="organ-body" cx="-34" cy="4" r="13"/>
+      <circle class="nuc" cx="-38" cy="1" r="4"/>
+      <ellipse class="shine" cx="-38" cy="-2" rx="6" ry="3"/>`,
+  };
+
+  I.pill = {
+    ports: { t: [0, -42], b: [0, 42], l: [-52, 0], r: [52, 0] },
+    halo: [62, 52],
+    svg: `
+      <g transform="rotate(-32)">
+        <rect class="pill-half" x="-44" y="-15" width="46" height="30" rx="15"/>
+        <rect class="organ-body" x="-2" y="-15" width="46" height="30" rx="15"/>
+        <rect class="pill-half" x="-10" y="-15" width="14" height="30"/>
+        <rect class="organ-body" x="-2" y="-15" width="10" height="30"/>
+        <rect class="shine" x="-34" y="-10" width="64" height="5" rx="2.5"/>
+      </g>
+      <circle class="pill-half" cx="30" cy="30" r="9"/>`,
+  };
+
+  /** צורה ניטרלית של "מקור חיצוני" — משמשת במצב אבחון לפני חשיפת התשובה. */
+  I.unknown = {
+    ports: { t: [0, -44], b: [0, 44], l: [-44, 0], r: [44, 0] },
+    halo: [56, 56],
+    svg: `
+      <circle class="unknown-ring" cx="0" cy="0" r="34"/>
+      <text class="unknown-q" x="0" y="13" text-anchor="middle">?</text>`,
+  };
+
+  root.ENDO_ILLUSTRATIONS = I;
+})(typeof window !== 'undefined' ? window : globalThis);
+
+</script>
+  <script>
+/* ==========================================================================
+   scene.js — בניית התרשים (SVG) של ציר: איברים, צינורות זרימה, קשתות משוב,
+   תוויות ושבבי רמה. הקובץ אינו מכיר מחלות; הוא רק מציג את מה שהמנוע מורה לו.
+   ========================================================================== */
+(function (root) {
+  'use strict';
+
+  const NS = 'http://www.w3.org/2000/svg';
+  const ILL = root.ENDO_ILLUSTRATIONS;
+  const DIR = { t: [0, -1], b: [0, 1], l: [-1, 0], r: [1, 0] };
+
+  function el(tag, attrs, parent) {
+    const n = document.createElementNS(NS, tag);
+    if (attrs) Object.keys(attrs).forEach((k) => n.setAttribute(k, attrs[k]));
+    if (parent) parent.appendChild(n);
+    return n;
+  }
+
+  /** רוחב משוער של טקסט עברי/לטיני בגודל 18px. */
+  function textWidth(s, size) {
+    return s.length * (size || 18) * 0.56;
+  }
+
+  /** שבירת שורות לפי מספר תווים מקסימלי. */
+  function wrap(str, max) {
+    const lines = [];
+    let cur = '';
+    str.split(' ').forEach((w) => {
+      if (cur && (cur + ' ' + w).length > max) { lines.push(cur); cur = w; }
+      else cur = cur ? cur + ' ' + w : w;
+    });
+    if (cur) lines.push(cur);
+    return lines;
+  }
+
+  class Scene {
+    constructor(svg, axis) {
+      this.svg = svg;
+      this.axis = axis;
+      this.extShape = 'unknown';
+      this.nodeEls = {};
+      this.edges = [];
+      this.chips = {};
+      this.build();
+    }
+
+    /* ---------- גאומטריה ---------- */
+
+    shapeOf(nodeId) {
+      const n = this.axis.nodes[nodeId];
+      return n.external ? this.extShape : n.shape;
+    }
+
+    port(nodeId, side, offset) {
+      const n = this.axis.nodes[nodeId];
+      const p = ILL[this.shapeOf(nodeId)].ports[side];
+      return {
+        x: n.x + p[0] + (offset ? offset[0] : 0),
+        y: n.y + p[1] + (offset ? offset[1] : 0),
+        d: DIR[side],
+      };
+    }
+
+    pathD(a, b, k) {
+      const kk = k != null ? k : Math.hypot(b.x - a.x, b.y - a.y) * 0.4;
+      return `M${a.x},${a.y} C${a.x + a.d[0] * kk},${a.y + a.d[1] * kk} ${b.x + b.d[0] * kk},${b.y + b.d[1] * kk} ${b.x},${b.y}`;
+    }
+
+    /* ---------- בנייה ---------- */
+
+    build() {
+      const { svg, axis } = this;
+      svg.innerHTML = '';
+      svg.setAttribute('viewBox', `0 0 ${axis.viewBox[0]} ${axis.viewBox[1]}`);
+      this.gTubes = el('g', { class: 'layer-tubes' }, svg);
+      this.gNodes = el('g', { class: 'layer-nodes' }, svg);
+      this.gParticles = el('g', { class: 'layer-particles' }, svg);
+      this.gChips = el('g', { class: 'layer-chips' }, svg);
+      this.buildNodes();
+      this.buildEdges();
+      this.buildChips();
+      this.refreshPaths();
+    }
+
+    buildNodes() {
+      const { axis } = this;
+      Object.keys(axis.nodes).forEach((id) => {
+        const n = axis.nodes[id];
+        const g = el('g', {
+          class: 'node' + (n.external ? ' external hidden' : ''),
+          'data-node': id,
+          'data-shape': n.external ? 'unknown' : n.shape,
+          transform: `translate(${n.x},${n.y})`,
+        }, this.gNodes);
+        const shape = this.shapeOf(id);
+        const ill = ILL[shape];
+        const glowColor = n.produces && n.produces[0] ? axis.hormones[n.produces[0]].color : '#ffffff';
+        el('ellipse', { class: 'glow', rx: ill.halo[0], ry: ill.halo[1], fill: glowColor }, g);
+        el('ellipse', { class: 'halo', rx: ill.halo[0] + 6, ry: ill.halo[1] + 6 }, g);
+        const illus = el('g', { class: 'illus' }, g);
+        illus.innerHTML = ill.svg;
+        const ov = el('g', { class: 'overlay' }, g);
+        const adenoma = ill.adenoma || [0, 0];
+        const ad = el('g', { class: 'ov-adenoma', transform: `translate(${adenoma[0]},${adenoma[1]})` }, ov);
+        el('circle', { r: 15 }, ad);
+        el('circle', { r: 5.5, class: 'core' }, ad);
+        el('path', { class: 'ov-crack', d: 'M-16,-34 l9,15 l-11,11 l13,16 l-7,15' }, ov);
+        const label = el('g', { class: 'label' }, g);
+        this.nodeEls[id] = { g, illus, label, ov, glow: g.querySelector('.glow'), halo: g.querySelector('.halo') };
+        if (n.external) {
+          this.setLabelLines(id, ['מקור חיצוני לציר']);
+        } else {
+          this.setLabelLines(id, [n.labelHe]);
+        }
+      });
+    }
+
+    /** כתיבת תווית (כמה שורות) בתוך "גלולה" כהה. */
+    setLabelLines(id, lines) {
+      const n = this.axis.nodes[id];
+      const { label } = this.nodeEls[id];
+      label.innerHTML = '';
+      const cfg = n.label || {
+        dx: 0,
+        dy: ILL[this.shapeOf(id)].halo[1] + 14 + (lines.length * 22) / 2,
+        anchor: 'middle',
+      };
+      const lh = 22;
+      const w = Math.max(...lines.map((l) => textWidth(l))) + 22;
+      const h = lines.length * lh + 8;
+      const x0 = cfg.anchor === 'end' ? -w : cfg.anchor === 'middle' ? -w / 2 : 0;
+      label.setAttribute('transform', `translate(${cfg.dx},${cfg.dy})`);
+      el('rect', { x: x0, y: -h / 2, width: w, height: h, rx: 11 }, label);
+      lines.forEach((ln, i) => {
+        const t = el('text', {
+          x: x0 + w / 2, y: -h / 2 + 4 + lh * (i + 0.78),
+          'text-anchor': 'middle', direction: 'rtl',
+        }, label);
+        t.textContent = ln;
+      });
+    }
+
+    /** מחליף את האיור של המקור החיצוני (וגם את חיבורי הזרימות אליו). */
+    setExternal(shape, labelText) {
+      if (!this.axis.nodes.external) return;
+      this.extShape = shape;
+      const { g, illus, glow, halo } = this.nodeEls.external;
+      const ill = ILL[shape];
+      illus.innerHTML = ill.svg;
+      g.setAttribute('data-shape', shape);
+      glow.setAttribute('rx', ill.halo[0]); glow.setAttribute('ry', ill.halo[1]);
+      halo.setAttribute('rx', ill.halo[0] + 6); halo.setAttribute('ry', ill.halo[1] + 6);
+      this.setLabelLines('external', wrap(labelText, 15));
+      const ov = this.nodeEls.external.ov.querySelector('.ov-adenoma');
+      ov.setAttribute('transform', 'translate(0,0)');
+      this.refreshPaths();
+    }
+
+    buildEdges() {
+      const { axis } = this;
+
+      axis.flows.forEach((f) => {
+        const hm = axis.hormones[f.hormone];
+        const path = el('path', { class: 'tube', 'data-edge': f.id }, this.gTubes);
+        const arrow = el('path', { class: 'arrowhead', d: 'M-8,-9 L0,0 L8,-9' }, this.gTubes);
+        this.edges.push({
+          kind: 'flow', id: f.id, def: f, hormone: f.hormone, hormoneDef: hm,
+          path, arrow, ext: !!hm.external || f.from === 'external' || f.to === 'external',
+          rate: 1, from: () => this.port(f.from, f.fromPort, f.fromOffset), to: () => this.port(f.to, f.toPort, f.toOffset), k: f.k,
+        });
+      });
+
+      axis.feedback.forEach((fb) => {
+        if (fb.ghost) {
+          const path = el('path', { class: 'fb-line ghost', 'data-edge': fb.id }, this.gTubes);
+          const x = this.makeX();
+          this.edges.push({
+            kind: 'ghost', id: fb.id, fbId: fb.id, def: fb, hormone: fb.hormones[0], hormones: fb.hormones,
+            hormoneDef: axis.hormones[fb.hormones[0]], path, xmark: x, sign: '-', rate: 0.6,
+            from: () => this.port(fb.fromNode, fb.fromPort, fb.fromOffset),
+            to: () => this.port(fb.toNode, fb.toPort, fb.toOffset), k: fb.k,
+          });
+          return;
+        }
+        const signs = fb.effects.map((e) => e.sign);
+        const sign = signs.every((s) => s === '-') ? '-' : signs.every((s) => s === '+') ? '+' : 'm';
+        fb.sources.forEach((src, i) => {
+          const path = el('path', { class: 'fb-line sign-' + (sign === '+' ? 'plus' : 'minus'), 'data-edge': fb.id }, this.gTubes);
+          const end = this.makeEnd(sign);
+          const x = this.makeX();
+          const hormone = src.hormones[0];
+          this.edges.push({
+            kind: 'fb', id: fb.id + '#' + i, fbId: fb.id, def: fb, src, hormone, hormones: src.hormones,
+            hormoneDef: axis.hormones[hormone], path, end, xmark: x, sign, rate: 0.6,
+            ext: src.node === 'external',
+            from: () => this.port(src.node, src.port, src.fromOffset),
+            to: () => this.port(fb.toNode, src.toPort || fb.toPort, fb.toOffset), k: src.k,
+          });
+        });
+      });
+    }
+
+    makeEnd(sign) {
+      const g = el('g', { class: 'fb-end sign-' + (sign === '+' ? 'plus' : 'minus') }, this.gTubes);
+      if (sign === '-' || sign === 'm') el('line', { x1: -11, y1: 0, x2: 11, y2: 0, class: 'tbar' }, g);
+      if (sign === '+') el('path', { d: 'M-9,-4 L0,9 L9,-4Z', class: 'arrow-plus' }, g);
+      if (sign === 'm') {
+        const p = el('g', { transform: 'translate(0,-16)', class: 'plus-badge' }, g);
+        el('circle', { r: 8 }, p);
+        el('path', { d: 'M-4,0 H4 M0,-4 V4' }, p);
+      }
+      return g;
+    }
+
+    makeX() {
+      const g = el('g', { class: 'xmark' }, this.gTubes);
+      el('circle', { r: 13 }, g);
+      el('path', { d: 'M-6,-6 L6,6 M6,-6 L-6,6' }, g);
+      return g;
+    }
+
+    buildChips() {
+      const { axis } = this;
+      this.edges.forEach((e) => {
+        if (e.kind !== 'flow' || !e.def.chip) return;
+        const hm = e.hormoneDef;
+        const w = 30 + textWidth(hm.abbr, 17) + 40;
+        const h = 32;
+        const g = el('g', { class: 'chip' + (hm.external ? ' ext hidden' : ''), 'data-hormone': e.hormone }, this.gChips);
+        el('rect', { x: 0, y: 0, width: w, height: h, rx: 10, style: `stroke:${hm.color}` }, g);
+        const use = el('use', { href: '#p-' + hm.shape, x: 17, y: 16, fill: hm.color }, g);
+        if (hm.stroke) { use.setAttribute('stroke', hm.stroke); use.setAttribute('stroke-width', 1.5); }
+        const t = el('text', { x: 32, y: 21.5, class: 'chip-text' }, g);
+        t.textContent = hm.abbr;
+        const bars = [];
+        const bx = 32 + textWidth(hm.abbr, 17) + 8;
+        for (let i = 0; i < 3; i++) {
+          bars.push(el('rect', { class: 'bar', x: bx + i * 8, y: 8 + (2 - i) * 3, width: 5.5, height: 16 - (2 - i) * 3, rx: 1.5 }, g));
+        }
+        e.chip = { g, w, h, bars };
+        this.chips[e.hormone] = this.chips[e.hormone] || e.chip;
+      });
+    }
+
+    /** מחשב מחדש את כל המסלולים (למשל אחרי החלפת האיור של המקור החיצוני). */
+    refreshPaths() {
+      this.edges.forEach((e) => {
+        const a = e.from();
+        const b = e.to();
+        const d = this.pathD(a, b, e.k);
+        e.path.setAttribute('d', d);
+        e.len = e.path.getTotalLength();
+        const tip = e.path.getPointAtLength(e.len);
+        const prev = e.path.getPointAtLength(Math.max(0, e.len - 6));
+        const ang = (Math.atan2(tip.y - prev.y, tip.x - prev.x) * 180) / Math.PI + 90;
+        if (e.arrow) {
+          e.arrow.setAttribute('transform', `translate(${tip.x},${tip.y}) rotate(${ang})`);
+        }
+        if (e.end) {
+          e.end.setAttribute('transform', `translate(${tip.x},${tip.y}) rotate(${ang})`);
+        }
+        const mid = e.path.getPointAtLength(e.len * 0.5);
+        if (e.xmark) e.xmark.setAttribute('transform', `translate(${mid.x},${mid.y})`);
+        if (e.chip) {
+          const dx = e.def.chip.dx || 0;
+          const dy = e.def.chip.dy || 0;
+          const gap = Math.abs(dx);
+          const x = dx > 0 ? mid.x + gap : dx < 0 ? mid.x - gap - e.chip.w : mid.x - e.chip.w / 2;
+          e.chip.g.setAttribute('transform', `translate(${x},${mid.y + dy - e.chip.h / 2})`);
+        }
+      });
+    }
+  }
+
+  root.ENDO_Scene = Scene;
+  root.ENDO_el = el;
+})(typeof window !== 'undefined' ? window : globalThis);
+
+</script>
+  <script>
+/* ==========================================================================
+   simulator.js — מנוע האנימציה.
+   קורא הגדרת מחלה (נתונים בלבד) ומפעיל: רמות הורמונים מתמצעות בחלקות, חלקיקים
+   שתדירותם תלויה ברמה, קשתות משוב, סימון מקור ההפרעה, ורצף שלבים עם בקרת ניגון.
+   guided=true: מצב למידה / חשיפת תשובה (מציג מקור, פתולוגיה וכיתובים).
+   guided=false: מצב אבחון (אין הדגשות, אין שינוי מבני באיברים, מקור חיצוני ניטרלי).
+   ========================================================================== */
+(function (root) {
+  'use strict';
+
+  const E = root.ENDO;
+  const el = root.ENDO_el;
+  const MAX_PARTICLES = 150;
+  const PARTICLE_SPEED = 130; // פיקסלים בשנייה בקצב 1x
+  const MIN_TRAVEL = 1.7;     // זמן מעבר מינימלי (שניות), כדי שגם בנתיבים קצרים יראו כמה חלקיקים
+
+  class Simulator {
+    /**
+     * @param scene  Scene שנבנה עבור הציר
+     * @param disease הגדרת המחלה
+     * @param opts { guided, onStep(i, step, sim), onEnd(sim), onLevels(states, sim) }
+     */
+    constructor(scene, disease, opts) {
+      this.scene = scene;
+      this.axis = scene.axis;
+      this.disease = disease;
+      this.opts = opts || {};
+      this.guided = !!this.opts.guided;
+      this.steps = E.stepsOf(this.axis, disease);
+      this.speed = 1;
+      this.paused = false;
+      this.ended = false;
+      this.index = -1;
+      this.elapsed = 0;
+      this.particles = [];
+      this.lastStates = {};
+      this.destroyed = false;
+      this.raf = 0;
+
+      const base = E.baseLevels(this.axis);
+      this.current = {};
+      Object.keys(base).forEach((h) => { this.current[h] = E.LEVEL_VALUE[base[h]]; });
+      this.target = Object.assign({}, this.current);
+      this.fbBlocked = new Set();
+      this.edges = scene.edges;
+      this.edges.forEach((e) => { e.acc = Math.random(); e.strength = 0; e.vis = 1; });
+
+      this.goto(0, true);
+      this.last = performance.now();
+      const loop = (now) => {
+        if (this.destroyed) return;
+        const dt = Math.min(0.05, (now - this.last) / 1000);
+        this.last = now;
+        this.update(dt);
+        this.raf = requestAnimationFrame(loop);
+      };
+      this.raf = requestAnimationFrame(loop);
+    }
+
+    /* ---------- בקרה ---------- */
+
+    get stepCount() { return this.steps.length; }
+    get step() { return this.steps[this.index]; }
+
+    setSpeed(v) { this.speed = v; }
+    pause() { this.paused = true; this.emitPlayState(); }
+    play() {
+      if (this.ended) { this.restart(); return; }
+      this.paused = false; this.emitPlayState();
+    }
+    toggle() { this.paused ? this.play() : this.pause(); }
+    restart() {
+      this.clearParticles();
+      this.ended = false;
+      this.paused = false;
+      const base = E.baseLevels(this.axis);
+      Object.keys(base).forEach((h) => { this.current[h] = E.LEVEL_VALUE[base[h]]; });
+      this.goto(0, true);
+    }
+    next() { if (this.index < this.steps.length - 1) { this.ended = false; this.goto(this.index + 1, this.paused); } }
+    prev() { if (this.index > 0) { this.ended = false; this.goto(this.index - 1, this.paused); } }
+
+    /** מעבר לשלב i. instant: הרמות קופצות מיד (בלי החלקה). */
+    goto(i, instant) {
+      this.index = i;
+      this.elapsed = 0;
+      const st = E.stateAt(this.axis, this.disease, i);
+      Object.keys(st.levels).forEach((h) => {
+        this.target[h] = E.LEVEL_VALUE[st.levels[h]];
+        if (instant) this.current[h] = this.target[h];
+      });
+      this.fbBlocked = st.blocked;
+      this.applyNodes(st);
+      if (this.opts.onStep) this.opts.onStep(i, this.steps[i], this);
+      this.emitPlayState();
+    }
+
+    emitPlayState() { if (this.opts.onPlayState) this.opts.onPlayState(this); }
+
+    applyNodes(st) {
+      const { scene, axis } = this;
+      const step = this.steps[this.index];
+      // מקור חיצוני
+      if (axis.nodes.external) {
+        const ext = scene.nodeEls.external;
+        if (st.shown.has('external')) {
+          const d = this.disease.external;
+          if (d) {
+            if (this.guided) scene.setExternal(d.shape, d.labelHe);
+            else scene.setExternal('unknown', 'מקור חיצוני לציר');
+          }
+          ext.g.classList.remove('hidden');
+        } else {
+          ext.g.classList.add('hidden');
+        }
+      }
+      // מצבי איברים והדגשות — רק במצב מונחה
+      Object.keys(axis.nodes).forEach((id) => {
+        const { g } = scene.nodeEls[id];
+        const status = this.guided ? st.status[id] || 'normal' : 'normal';
+        g.setAttribute('data-status', status);
+        g.classList.toggle('hl', this.guided && (step.highlight || []).includes(id));
+      });
+    }
+
+    clearParticles() {
+      this.particles.forEach((p) => p.use.remove());
+      this.particles = [];
+    }
+
+    destroy() {
+      this.destroyed = true;
+      cancelAnimationFrame(this.raf);
+      this.clearParticles();
+    }
+
+    /* ---------- עדכון בכל פריים ---------- */
+
+    update(dt) {
+      const sdt = this.paused ? 0 : dt * this.speed;
+
+      if (sdt > 0) {
+        // התקדמות ציר הזמן
+        if (!this.ended) {
+          this.elapsed += sdt;
+          const dur = this.step.dur || 6;
+          if (this.elapsed >= dur) {
+            if (this.index < this.steps.length - 1) this.goto(this.index + 1, false);
+            else { this.ended = true; this.emitPlayState(); if (this.opts.onEnd) this.opts.onEnd(this); }
+          }
+        }
+        // החלקת רמות
+        const k = 1 - Math.exp(-sdt * 1.5);
+        Object.keys(this.current).forEach((h) => {
+          this.current[h] += (this.target[h] - this.current[h]) * k;
+        });
+      }
+
+      this.renderEdges(sdt);
+      this.renderChips();
+      this.renderNodeGlow();
+      this.emitLevels();
+    }
+
+    levelOf(h) { return this.current[h] || 0; }
+    signalOf(hormones) { return Math.max(0, ...hormones.map((h) => this.levelOf(h))); }
+
+    renderEdges(sdt) {
+      this.edges.forEach((e) => {
+        let vis = 1;
+        let lv;
+        const extShown = !this.axis.nodes.external || !this.scene.nodeEls.external.g.classList.contains('hidden');
+
+        if (e.kind === 'flow') {
+          lv = this.levelOf(e.hormone);
+          vis = e.ext ? Math.min(1, lv * 8) * (extShown ? 1 : 0) : 1;
+          e.path.style.opacity = vis;
+          e.arrow.style.opacity = vis * 0.9;
+        } else if (e.kind === 'fb') {
+          const s = this.signalOf(e.hormones);
+          e.strength = s;
+          lv = s;
+          const blocked = this.fbBlocked.has(e.fbId);
+          vis = e.ext ? Math.min(1, s * 8) * (extShown ? 1 : 0) : 1;
+          const w = 1.5 + 4.5 * s;
+          e.path.style.strokeWidth = w;
+          e.path.style.opacity = vis * (blocked ? 0.38 : 0.2 + 0.8 * s);
+          e.path.classList.toggle('blocked', blocked);
+          if (e.end) { e.end.style.opacity = vis * (blocked ? 0.35 : 0.3 + 0.7 * s); }
+          e.xmark.style.opacity = blocked ? vis : 0;
+          e.blocked = blocked;
+        } else { // ghost
+          const on = this.fbBlocked.has(e.fbId);
+          vis = on ? 1 : 0;
+          lv = on ? this.signalOf(e.hormones) : 0;
+          e.path.style.opacity = vis * 0.55;
+          e.xmark.style.opacity = vis;
+          e.blocked = true;
+        }
+        e.vis = vis;
+
+        // יצירת חלקיקים
+        if (sdt > 0 && vis > 0.15 && lv > 0.03) {
+          const base = e.kind === 'flow' ? 3.2 : 2.0;
+          const rate = base * Math.pow(lv, 1.35) * (e.kind === 'flow' ? 1 : 0.9);
+          e.acc += rate * sdt;
+          while (e.acc >= 1) {
+            e.acc -= 1;
+            if (this.particles.length < MAX_PARTICLES) this.spawn(e);
+          }
+        }
+      });
+
+      // תנועת חלקיקים
+      for (let i = this.particles.length - 1; i >= 0; i--) {
+        const p = this.particles[i];
+        const e = p.edge;
+        p.t += sdt / Math.max(MIN_TRAVEL, e.len / PARTICLE_SPEED);
+        const stop = e.blocked ? 0.5 : 1;
+        if (p.t >= stop) { p.use.remove(); this.particles.splice(i, 1); continue; }
+        const pt = e.path.getPointAtLength(p.t * e.len);
+        const edgeFade = Math.min(1, p.t * 10, (stop - p.t) * (e.blocked ? 14 : 10));
+        p.use.setAttribute('transform', `translate(${pt.x.toFixed(1)},${pt.y.toFixed(1)}) scale(${p.scale})`);
+        p.use.style.opacity = Math.max(0, edgeFade) * p.alpha;
+      }
+    }
+
+    spawn(e) {
+      const hm = e.hormoneDef;
+      const use = el('use', { href: '#p-' + hm.shape, fill: hm.color, class: 'particle' }, this.scene.gParticles);
+      if (hm.stroke) { use.setAttribute('stroke', hm.stroke); use.setAttribute('stroke-width', 1.5); }
+      else if (hm.shape === 'antibody') { use.setAttribute('stroke', hm.color); }
+      else { use.setAttribute('stroke', 'rgba(255,255,255,.55)'); use.setAttribute('stroke-width', 0.8); }
+      const fb = e.kind !== 'flow';
+      this.particles.push({ edge: e, t: 0, use, scale: fb ? 0.78 : 1, alpha: fb ? 0.8 : 1 });
+    }
+
+    renderChips() {
+      const edges = this.edges;
+      for (let i = 0; i < edges.length; i++) {
+        const e = edges[i];
+        if (!e.chip) continue;
+        const v = this.levelOf(e.hormone);
+        const st = E.levelState(v);
+        const hidden = e.hormoneDef.external && v < 0.05;
+        e.chip.g.classList.toggle('hidden', !!hidden);
+        if (e.chip.state !== st) {
+          e.chip.state = st;
+          const lit = st === 'low' ? 1 : st === 'normal' ? 2 : 3;
+          e.chip.bars.forEach((b, j) => {
+            b.setAttribute('class', 'bar ' + (j < lit ? 'on lv-' + st : ''));
+          });
+          e.chip.g.setAttribute('data-level', st);
+        }
+      }
+    }
+
+    renderNodeGlow() {
+      Object.keys(this.axis.nodes).forEach((id) => {
+        const n = this.axis.nodes[id];
+        const prod = Object.keys(this.axis.hormones).filter((h) => {
+          const hm = this.axis.hormones[h];
+          return hm.from === id && !hm.external;
+        });
+        const ne = this.scene.nodeEls[id];
+        if (!ne) return;
+        if (!prod.length) { ne.glow.style.opacity = 0; return; }
+        const avg = prod.reduce((s, h) => s + this.levelOf(h), 0) / prod.length;
+        ne.glow.style.opacity = (0.08 + avg * 0.42).toFixed(3);
+      });
+    }
+
+    /** מדווח לממשק על שינוי של רמה בדידה (נמוך/תקין/גבוה). */
+    emitLevels() {
+      if (!this.opts.onLevels) return;
+      const states = {};
+      let changed = false;
+      Object.keys(this.axis.hormones).forEach((h) => {
+        const v = this.levelOf(h);
+        const hm = this.axis.hormones[h];
+        const s = hm.external && v < 0.05 ? 'none' : E.levelState(v);
+        states[h] = s;
+        if (this.lastStates[h] !== s) changed = true;
+      });
+      if (changed) { this.lastStates = states; this.opts.onLevels(states, this); }
+    }
+  }
+
+  root.ENDO_Simulator = Simulator;
+})(typeof window !== 'undefined' ? window : globalThis);
+
+</script>
+  <!-- הגדרות צירים ומחלות: כדי להוסיף ציר חדש מוסיפים קובץ אחד לכל סוג וטוענים אותו כאן -->
+  <script>
+/* ציר בלוטת התריס: היפותלמוס → TRH → יותרת המוח → TSH → בלוטת התריס → T3/T4 */
+ENDO.registerAxis({
+  id: 'thyroid',
+  order: 1,
+  nameHe: 'ציר בלוטת התריס',
+  chainHe: 'היפותלמוס ← יותרת המוח ← בלוטת התריס',
+  icon: 'thyroid',
+  accent: '#22c55e',
+  viewBox: [720, 800],
+
+  nodes: {
+    hypothalamus: { shape: 'hypothalamus', x: 360, y: 96, labelHe: 'היפותלמוס', label: { dx: -128, dy: -34, anchor: 'end' } },
+    pituitary:    { shape: 'pituitary',    x: 360, y: 285, labelHe: 'יותרת המוח', label: { dx: -80, dy: -8, anchor: 'end' } },
+    thyroid:      { shape: 'thyroid',      x: 360, y: 490, labelHe: 'בלוטת התריס', label: { dx: 92, dy: 70, anchor: 'start' }, produces: ['t3t4'] },
+    tissues:      { shape: 'body',         x: 360, y: 690, labelHe: 'רקמות הגוף', label: { dx: 64, dy: 14, anchor: 'start' } },
+    external:     { x: 96, y: 490, external: true },
+  },
+
+  hormones: {
+    trh:  { he: 'הורמון משחרר תירוטרופין', abbr: 'TRH', role: 'releasing', color: '#a78bfa', shape: 'circle', from: 'hypothalamus', produces: true },
+    tsh:  { he: 'הורמון מגרה בלוטת תריס', abbr: 'TSH', role: 'tropic', color: '#60a5fa', shape: 'diamond', from: 'pituitary',
+            drivenBy: { pos: ['trh'] } },
+    t3t4: { he: 'הורמוני בלוטת התריס', abbr: 'T3/T4', role: 'end', color: '#34d399', shape: 'triangle', from: 'thyroid',
+            drivenBy: { pos: ['tsh', 'trab'] } },
+    trab: { he: 'נוגדנים מגרים לקולטן ל-TSH', abbr: 'TRAb', role: 'external', color: '#f472b6', shape: 'antibody', from: 'external', external: true },
+  },
+
+  flows: [
+    { id: 'f_trh',  hormone: 'trh',  from: 'hypothalamus', fromPort: 'b', to: 'pituitary', toPort: 't', chip: { dx: 22, dy: 0 } },
+    { id: 'f_tsh',  hormone: 'tsh',  from: 'pituitary',    fromPort: 'b', to: 'thyroid',   toPort: 't', chip: { dx: 22, dy: 0 } },
+    { id: 'f_t3t4', hormone: 't3t4', from: 'thyroid',      fromPort: 'b', to: 'tissues',   toPort: 't', chip: { dx: 24, dy: 0 } },
+    { id: 'f_trab', hormone: 'trab', from: 'external',     fromPort: 'r', to: 'thyroid',   toPort: 'l', chip: { dx: 0, dy: -28 } },
+  ],
+
+  feedback: [
+    { id: 'fb_hyp', effects: [{ target: 'trh', sign: '-' }], toNode: 'hypothalamus', toPort: 'r',
+      sources: [{ node: 'thyroid', port: 'r', hormones: ['t3t4'], k: 250 }] },
+    { id: 'fb_pit', effects: [{ target: 'tsh', sign: '-' }], toNode: 'pituitary', toPort: 'r',
+      sources: [{ node: 'thyroid', port: 'r', hormones: ['t3t4'], k: 150 }] },
+    // קשת "אין משוב" — מופיעה רק כשמחלה מסמנת אותה כחסומה
+    { id: 'nofb_ext', ghost: true, hormones: ['t3t4'], fromNode: 'thyroid', fromPort: 'b', toNode: 'external', toPort: 'b', k: 130,
+      effects: [{ target: 'trab', sign: '-' }] },
+  ],
+
+  introStep: {
+    phase: 'normal', dur: 6,
+    title: 'ציר תקין',
+    text: 'ההיפותלמוס מפריש TRH ← יותרת המוח מפרישה TSH ← בלוטת התריס מפרישה T3/T4. T3/T4 מעכבות בחזרה את ההיפותלמוס ואת יותרת המוח (משוב שלילי), וכך הרמות נשארות מאוזנות.',
+    highlight: ['hypothalamus', 'pituitary', 'thyroid'],
+  },
+});
+
+</script>
+  <script>
+/* ציר הקורטיזול: היפותלמוס → CRH → יותרת המוח → ACTH → קליפת האדרנל → קורטיזול */
+ENDO.registerAxis({
+  id: 'cortisol',
+  order: 2,
+  nameHe: 'ציר הקורטיזול',
+  chainHe: 'היפותלמוס ← יותרת המוח ← קליפת האדרנל',
+  icon: 'adrenal',
+  accent: '#f87171',
+  viewBox: [720, 800],
+
+  nodes: {
+    hypothalamus: { shape: 'hypothalamus', x: 360, y: 96, labelHe: 'היפותלמוס', label: { dx: -128, dy: -34, anchor: 'end' } },
+    pituitary:    { shape: 'pituitary',    x: 360, y: 285, labelHe: 'יותרת המוח', label: { dx: -80, dy: -8, anchor: 'end' } },
+    adrenal:      { shape: 'adrenal',      x: 360, y: 486, labelHe: 'קליפת האדרנל', label: { dx: 80, dy: 62, anchor: 'start' }, produces: ['cortisol'] },
+    tissues:      { shape: 'body',         x: 360, y: 700, labelHe: 'רקמות הגוף', label: { dx: 64, dy: 14, anchor: 'start' } },
+    external:     { x: 96, y: 486, external: true },
+  },
+
+  hormones: {
+    crh:     { he: 'הורמון משחרר קורטיקוטרופין', abbr: 'CRH', role: 'releasing', color: '#e879f9', shape: 'circle', from: 'hypothalamus' },
+    acth:    { he: 'הורמון מגרה קליפת אדרנל', abbr: 'ACTH', role: 'tropic', color: '#fbbf24', shape: 'diamond', from: 'pituitary',
+               drivenBy: { pos: ['crh'] } },
+    cortisol:{ he: 'קורטיזול (טבעי)', abbr: 'קורטיזול', role: 'end', color: '#f87171', shape: 'triangle', from: 'adrenal',
+               drivenBy: { pos: ['acth', 'acth_ect'] } },
+    acth_ect:{ he: 'ACTH ממקור חיצוני לציר', abbr: 'ACTH חיצוני', role: 'external', color: '#fb923c', shape: 'diamond', stroke: '#ffffff',
+               from: 'external', external: true },
+    gc_ext:  { he: 'גלוקוקורטיקואיד ממקור חיצוני', abbr: 'גלוקו׳ חיצוני', role: 'external', color: '#2dd4bf', shape: 'capsule', stroke: '#ffffff',
+               from: 'external', external: true },
+  },
+
+  flows: [
+    { id: 'f_crh',      hormone: 'crh',      from: 'hypothalamus', fromPort: 'b', to: 'pituitary', toPort: 't', chip: { dx: 22, dy: 0 } },
+    { id: 'f_acth',     hormone: 'acth',     from: 'pituitary',    fromPort: 'b', to: 'adrenal',   toPort: 't', chip: { dx: 22, dy: 0 } },
+    { id: 'f_cortisol', hormone: 'cortisol', from: 'adrenal',      fromPort: 'b', to: 'tissues',   toPort: 't', chip: { dx: 26, dy: 0 } },
+    { id: 'f_acth_ect', hormone: 'acth_ect', from: 'external',     fromPort: 'r', to: 'adrenal',   toPort: 'l', chip: { dx: 0, dy: -30 } },
+    { id: 'f_gc_ext',   hormone: 'gc_ext',   from: 'external',     fromPort: 'b', to: 'tissues',   toPort: 'l', k: 130, chip: { dx: 0, dy: 40 } },
+  ],
+
+  feedback: [
+    { id: 'fb_hyp', effects: [{ target: 'crh', sign: '-' }], toNode: 'hypothalamus', toPort: 'r',
+      sources: [
+        { node: 'adrenal', port: 'r', hormones: ['cortisol'], k: 250 },
+        { node: 'external', port: 't', toPort: 'l', hormones: ['gc_ext'], k: 150 },
+      ] },
+    { id: 'fb_pit', effects: [{ target: 'acth', sign: '-' }], toNode: 'pituitary', toPort: 'r',
+      sources: [
+        { node: 'adrenal', port: 'r', hormones: ['cortisol'], k: 150 },
+        { node: 'external', port: 't', toPort: 'l', hormones: ['gc_ext'], k: 110 },
+      ] },
+    { id: 'nofb_ext', ghost: true, hormones: ['cortisol'], fromNode: 'adrenal', fromPort: 'b', fromOffset: [-24, 0],
+      toNode: 'external', toPort: 'b', k: 120, effects: [{ target: 'acth_ect', sign: '-' }] },
+  ],
+
+  introStep: {
+    phase: 'normal', dur: 6,
+    title: 'ציר תקין',
+    text: 'ההיפותלמוס מפריש CRH ← יותרת המוח מפרישה ACTH ← קליפת האדרנל מפרישה קורטיזול. הקורטיזול מעכב בחזרה את ההיפותלמוס ואת יותרת המוח (משוב שלילי).',
+    highlight: ['hypothalamus', 'pituitary', 'adrenal'],
+  },
+});
+
+</script>
+  <script>
+/* ציר הורמון הגדילה: היפותלמוס → GHRH / סומטוסטטין → יותרת המוח → GH → כבד ורקמות → IGF-1 */
+ENDO.registerAxis({
+  id: 'gh',
+  order: 3,
+  nameHe: 'ציר הורמון הגדילה',
+  chainHe: 'היפותלמוס ← יותרת המוח ← כבד ורקמות',
+  icon: 'bone',
+  accent: '#38bdf8',
+  viewBox: [720, 800],
+
+  nodes: {
+    hypothalamus: { shape: 'hypothalamus', x: 400, y: 96, labelHe: 'היפותלמוס', label: { dx: 126, dy: -34, anchor: 'start' } },
+    pituitary:    { shape: 'pituitary',    x: 400, y: 290, labelHe: 'יותרת המוח', label: { dx: 80, dy: -22, anchor: 'start' } },
+    liver:        { shape: 'liver',        x: 230, y: 520, labelHe: 'כבד', label: { dx: 0, dy: 70, anchor: 'middle' }, produces: ['igf1'] },
+    tissues:      { shape: 'bone',         x: 570, y: 520, labelHe: 'עצמות ושרירים', label: { dx: 0, dy: 62, anchor: 'middle' } },
+  },
+
+  hormones: {
+    ghrh: { he: 'הורמון משחרר הורמון גדילה', abbr: 'GHRH', role: 'releasing', color: '#2dd4bf', shape: 'circle', from: 'hypothalamus' },
+    ss:   { he: 'סומטוסטטין (GHIH)', abbr: 'סומטוסטטין', role: 'inhibiting', color: '#cbd5e1', shape: 'square', from: 'hypothalamus' },
+    gh:   { he: 'הורמון גדילה', abbr: 'GH', role: 'tropic', color: '#38bdf8', shape: 'diamond', from: 'pituitary',
+            drivenBy: { pos: ['ghrh'], neg: ['ss'] } },
+    igf1: { he: 'גורם גדילה דמוי אינסולין 1', abbr: 'IGF-1', role: 'mediator', color: '#a3e635', shape: 'hexagon', from: 'liver',
+            drivenBy: { pos: ['gh'] } },
+  },
+
+  flows: [
+    { id: 'f_ghrh', hormone: 'ghrh', from: 'hypothalamus', fromPort: 'b', fromOffset: [-26, 0], to: 'pituitary', toPort: 't', toOffset: [-26, 0], chip: { dx: -24, dy: 0 } },
+    { id: 'f_ss',   hormone: 'ss',   from: 'hypothalamus', fromPort: 'b', fromOffset: [26, 0],  to: 'pituitary', toPort: 't', toOffset: [26, 0],  chip: { dx: 24, dy: 0 } },
+    { id: 'f_gh_liver',   hormone: 'gh', from: 'pituitary', fromPort: 'b', fromOffset: [-10, 0], to: 'liver',   toPort: 't', k: 70, chip: { dx: -24, dy: 6 } },
+    { id: 'f_gh_tissues', hormone: 'gh', from: 'pituitary', fromPort: 'b', fromOffset: [10, 0],  to: 'tissues', toPort: 't', k: 70, chip: false },
+    { id: 'f_igf1', hormone: 'igf1', from: 'liver', fromPort: 'r', to: 'tissues', toPort: 'l', k: 60, chip: { dx: 0, dy: -30 } },
+  ],
+
+  feedback: [
+    { id: 'fb_hyp', effects: [{ target: 'ghrh', sign: '-' }], toNode: 'hypothalamus', toPort: 'l',
+      sources: [{ node: 'liver', port: 'l', hormones: ['igf1'], k: 150 }] },
+    { id: 'fb_pit', effects: [{ target: 'gh', sign: '-' }], toNode: 'pituitary', toPort: 'l',
+      sources: [{ node: 'liver', port: 'l', fromOffset: [0, 26], hormones: ['igf1'], k: 90 }] },
+  ],
+
+  introStep: {
+    phase: 'normal', dur: 6,
+    title: 'ציר תקין',
+    text: 'ההיפותלמוס מפריש GHRH (מגרה) וסומטוסטטין (מעכב) ← יותרת המוח מפרישה GH ← ה-GH פועל על הכבד והרקמות, והכבד מפריש IGF-1. IGF-1 מעכב בחזרה את GHRH ואת הפרשת ה-GH מיותרת המוח.',
+    highlight: ['hypothalamus', 'pituitary', 'liver'],
+  },
+});
+
+</script>
+  <script>
+/* מחלות ציר בלוטת התריס.
+   כל מחלה מוגדרת בנתונים בלבד; מנוע האנימציה מפרש אותם.
+   שדות: disturbance (ההפרעה), directEffects, feedbackConsequences, final (רמות סופיות),
+   forwardOverrides (איזה הורמון מופרש בניגוד להגירוי שמעליו), steps (רצף האנימציה), explanation. */
+ENDO.registerDiseases('thyroid', [
+  {
+    id: 'normal',
+    nameHe: 'מצב תקין',
+    type: 'normal',
+    noIntro: true,
+    disturbance: null,
+    final: { trh: 'normal', tsh: 'normal', t3t4: 'normal' },
+    steps: [
+      { phase: 'normal', dur: 6, title: 'מסלול ההפרשה',
+        text: 'ההיפותלמוס מפריש TRH ← יותרת המוח מפרישה TSH ← בלוטת התריס מפרישה T3/T4 שמשפיעות על חילוף החומרים בכל רקמות הגוף.',
+        highlight: ['hypothalamus', 'pituitary', 'thyroid'] },
+      { phase: 'normal', dur: 6, title: 'משוב שלילי',
+        text: 'רמה גבוהה של T3/T4 מעכבת את הפרשת TRH ו-TSH; רמה נמוכה מסירה את העיכוב. כך הרמה נשמרת יציבה.',
+        highlight: ['thyroid'] },
+    ],
+    explanation: {
+      mechanism: 'בציר התקין כל שלב מגרה את השלב שאחריו.',
+      feedback: 'T3/T4 מעכבות את ההיפותלמוס ואת יותרת המוח (משוב שלילי), ולכן הרמות נשארות בטווח התקין.',
+      note: 'זהו מצב הייחוס להשוואה בכל המחלות.',
+    },
+  },
+
+  {
+    id: 'graves',
+    nameHe: 'מחלת גרייבס',
+    type: 'primary-hyper',
+    disturbance: { source: 'external', affected: 'קולטן ל-TSH בבלוטת התריס', kind: 'נוגדנים מגרים (מחלה אוטואימונית)' },
+    external: { shape: 'lymphocyte', labelHe: 'מערכת החיסון (תאי B)' },
+    directEffects: ['נוגדנים נקשרים לקולטן ל-TSH ומגרים את הבלוטה', 'T3/T4 עולות'],
+    feedbackConsequences: ['TRH ו-TSH יורדים', 'הנוגדנים ממשיכים לפעול למרות TSH נמוך'],
+    final: { trh: 'low', tsh: 'low', t3t4: 'high', trab: 'high' },
+    forwardOverrides: {},
+    steps: [
+      { phase: 'disturbance', dur: 6, title: 'נוצרים נוגדנים מגרים',
+        text: 'מערכת החיסון מייצרת בטעות נוגדנים שנקשרים לקולטן ל-TSH בבלוטת התריס ומגרים אותו. אלה נוגדנים – לא TSH – והם מגיעים ממקור מחוץ לציר.',
+        highlight: ['external'], show: ['external'], levels: { trab: 'high' } },
+      { phase: 'response', dur: 6, title: 'הבלוטה מופרשת-יתר',
+        text: 'הנוגדנים מגרים את תאי הבלוטה להפריש כמות גדולה של T3/T4, והבלוטה גדלה.',
+        highlight: ['thyroid'], status: { thyroid: 'hyper' }, levels: { t3t4: 'high' } },
+      { phase: 'response', dur: 6, title: 'משוב שלילי מופעל',
+        text: 'T3/T4 גבוהות מעכבות את יותרת המוח וההיפותלמוס, ולכן TSH ו-TRH יורדים.',
+        highlight: ['pituitary', 'hypothalamus'], levels: { tsh: 'low', trh: 'low' } },
+      { phase: 'final', dur: 6, title: 'המצב הסופי',
+        text: 'למרות TSH נמוך, הנוגדנים ממשיכים לגרות את הבלוטה. המשוב אינו משפיע על יצירת הנוגדנים, ולכן T3/T4 נשארות גבוהות.',
+        highlight: ['external', 'thyroid'], blocked: ['nofb_ext'] },
+    ],
+    explanation: {
+      mechanism: 'נוגדנים מגרים לקולטן ל-TSH מפעילים את בלוטת התריס ללא תלות ב-TSH.',
+      feedback: 'T3/T4 הגבוהות מדכאות את TRH ו-TSH. הנוגדנים אינם מושפעים מהמשוב ולכן ההפרשה העודפת נמשכת.',
+      note: 'T3/T4 גבוהות ו-TSH נמוך מצביעים על יתר-פעילות הבלוטה עצמה או על גירוי חיצוני לה.',
+    },
+  },
+
+  {
+    id: 'toxic-adenoma',
+    nameHe: 'אדנומה רעילה / זפק רב-קשרי רעיל',
+    type: 'primary-hyper',
+    disturbance: { source: 'thyroid', affected: 'תאי בלוטת התריס', kind: 'גוש אוטונומי' },
+    directEffects: ['גוש בבלוטה מפריש T3/T4 ללא תלות ב-TSH', 'T3/T4 עולות'],
+    feedbackConsequences: ['TRH ו-TSH יורדים', 'הגוש ממשיך להפריש'],
+    final: { trh: 'low', tsh: 'low', t3t4: 'high' },
+    forwardOverrides: { t3t4: 'autonomous' },
+    steps: [
+      { phase: 'disturbance', dur: 6, title: 'נוצר גוש בבלוטה',
+        text: 'קשר (אדנומה) בבלוטת התריס, שבו תאים עם מוטציה פועלים באופן עצמאי, בלי להזדקק לגירוי של TSH. בזפק רב-קשרי רעיל יש כמה קשרים כאלה.',
+        highlight: ['thyroid'], status: { thyroid: 'adenoma' } },
+      { phase: 'response', dur: 6, title: 'הפרשת-יתר של T3/T4',
+        text: 'הגוש מפריש T3/T4 בעודף, והרמה בדם עולה.',
+        highlight: ['thyroid'], levels: { t3t4: 'high' } },
+      { phase: 'response', dur: 6, title: 'משוב שלילי מופעל',
+        text: 'T3/T4 גבוהות מעכבות את יותרת המוח וההיפותלמוס: TSH ו-TRH יורדים.',
+        highlight: ['pituitary', 'hypothalamus'], levels: { tsh: 'low', trh: 'low' } },
+      { phase: 'final', dur: 6, title: 'המצב הסופי',
+        text: 'הגוש אינו תלוי ב-TSH ולכן ממשיך להפריש גם כש-TSH נמוך מאוד. T3/T4 נשארות גבוהות.',
+        highlight: ['thyroid'] },
+    ],
+    explanation: {
+      mechanism: 'אדנומה אוטונומית בבלוטה מפרישה T3/T4 בלי קשר לגירוי מיותרת המוח.',
+      feedback: 'המשוב השלילי תקין ומדכא את TRH ו-TSH, אך אינו משפיע על הגוש.',
+      note: 'כמו בגרייבס: T3/T4 גבוהות ו-TSH נמוך. ההבדל הוא במקור – כאן הגורם בתוך הבלוטה.',
+    },
+  },
+
+  {
+    id: 'tsh-adenoma',
+    nameHe: 'אדנומה של יותרת המוח המפרישה TSH',
+    type: 'secondary-hyper',
+    disturbance: { source: 'pituitary', affected: 'תאי TSH ביותרת המוח', kind: 'אדנומה' },
+    directEffects: ['TSH עולה', 'הבלוטה מגורה ומפרישה T3/T4 בעודף'],
+    feedbackConsequences: ['TRH יורד', 'האדנומה אינה מגיבה למשוב'],
+    final: { trh: 'low', tsh: 'high', t3t4: 'high' },
+    forwardOverrides: { tsh: 'autonomous' },
+    steps: [
+      { phase: 'disturbance', dur: 6, title: 'אדנומה ביותרת המוח',
+        text: 'גידול שפיר בתאי יותרת המוח המפרישים TSH, שפועל באופן עצמאי.',
+        highlight: ['pituitary'], status: { pituitary: 'adenoma' } },
+      { phase: 'response', dur: 6, title: 'עודף TSH',
+        text: 'האדנומה מפרישה TSH בעודף.',
+        highlight: ['pituitary'], levels: { tsh: 'high' } },
+      { phase: 'response', dur: 6, title: 'בלוטת התריס מגורה',
+        text: 'TSH גבוה מגרה את בלוטת התריס, ו-T3/T4 עולות.',
+        highlight: ['thyroid'], status: { thyroid: 'hyper' }, levels: { t3t4: 'high' } },
+      { phase: 'final', dur: 6, title: 'המשוב אינו מספיק',
+        text: 'T3/T4 גבוהות מעכבות את ההיפותלמוס, ו-TRH יורד. אך האדנומה אינה מגיבה למשוב וממשיכה להפריש TSH.',
+        highlight: ['hypothalamus', 'pituitary'], levels: { trh: 'low' }, blocked: ['fb_pit'] },
+    ],
+    explanation: {
+      mechanism: 'גידול ביותרת המוח מפריש TSH ללא תלות בגירוי מההיפותלמוס.',
+      feedback: 'המשוב על ההיפותלמוס תקין (TRH נמוך). המשוב על האדנומה אינו פועל, ולכן TSH נשאר גבוה.',
+      note: 'T3/T4 גבוהות ו-TSH גבוה או תקין שאינו תואם (לא נמוך!) מצביעים על בעיה ביותרת המוח.',
+    },
+  },
+
+  {
+    id: 'primary-hypo',
+    nameHe: 'תת-פעילות ראשונית (למשל השימוטו)',
+    type: 'primary-hypo',
+    disturbance: { source: 'thyroid', affected: 'תאי בלוטת התריס', kind: 'פגיעה ברקמת הבלוטה' },
+    directEffects: ['יכולת הבלוטה לייצר הורמונים יורדת', 'T3/T4 יורדות'],
+    feedbackConsequences: ['העיכוב על ההיפותלמוס ויותרת המוח נחלש', 'TRH ו-TSH עולים'],
+    final: { trh: 'high', tsh: 'high', t3t4: 'low' },
+    forwardOverrides: { t3t4: 'impaired' },
+    steps: [
+      { phase: 'disturbance', dur: 6, title: 'פגיעה בבלוטת התריס',
+        text: 'רקמת הבלוטה נפגעת, למשל במחלת השימוטו (מחלה אוטואימונית שבה מערכת החיסון הורסת את הבלוטה), ויכולתה לייצר הורמונים יורדת.',
+        highlight: ['thyroid'], status: { thyroid: 'destroyed' } },
+      { phase: 'response', dur: 6, title: 'ירידה ב-T3/T4',
+        text: 'הבלוטה הפגועה מפרישה פחות T3/T4.',
+        highlight: ['thyroid'], levels: { t3t4: 'low' } },
+      { phase: 'response', dur: 6, title: 'המשוב השלילי נחלש',
+        text: 'כש-T3/T4 נמוכות, העיכוב על יותרת המוח וההיפותלמוס נחלש, ו-TRH ו-TSH עולים.',
+        highlight: ['pituitary', 'hypothalamus'], levels: { trh: 'high', tsh: 'high' } },
+      { phase: 'final', dur: 6, title: 'המצב הסופי',
+        text: 'TSH גבוה, אך הבלוטה הפגועה אינה מסוגלת להגיב לו – T3/T4 נשארות נמוכות.',
+        highlight: ['thyroid'] },
+    ],
+    explanation: {
+      mechanism: 'הבעיה בבלוטת התריס עצמה, ולכן היא אינה מייצרת מספיק הורמונים.',
+      feedback: 'המשוב תקין: הירידה ב-T3/T4 מעלה את TRH ו-TSH.',
+      note: 'T3/T4 נמוכות ו-TSH גבוה: הכשל בבלוטה (ראשוני). זו מעל 99% מהמקרים. הסיבות: מחסור ביוד, השימוטו או טיפול (כריתה, יוד רדיואקטיבי).',
+    },
+  },
+
+  {
+    id: 'secondary-hypo',
+    nameHe: 'תת-פעילות משנית של בלוטת התריס',
+    type: 'secondary-hypo',
+    disturbance: { source: 'pituitary', affected: 'תאי TSH ביותרת המוח', kind: 'פגיעה ביותרת המוח' },
+    directEffects: ['הפרשת TSH יורדת', 'הבלוטה אינה מגורה ו-T3/T4 יורדות'],
+    feedbackConsequences: ['TRH עולה', 'יותרת המוח הפגועה אינה יכולה להגיב'],
+    final: { trh: 'high', tsh: 'low', t3t4: 'low' },
+    forwardOverrides: { tsh: 'impaired' },
+    steps: [
+      { phase: 'disturbance', dur: 6, title: 'פגיעה ביותרת המוח',
+        text: 'תאי יותרת המוח המפרישים TSH נפגעים (למשל בגידול או בניתוח).',
+        highlight: ['pituitary'], status: { pituitary: 'destroyed' } },
+      { phase: 'response', dur: 6, title: 'ירידה ב-TSH',
+        text: 'יותרת המוח מפרישה פחות TSH.',
+        highlight: ['pituitary'], levels: { tsh: 'low' } },
+      { phase: 'response', dur: 6, title: 'הבלוטה אינה מגורה',
+        text: 'בלי גירוי מספיק של TSH, בלוטת התריס מפרישה פחות T3/T4.',
+        highlight: ['thyroid'], status: { thyroid: 'atrophy' }, levels: { t3t4: 'low' } },
+      { phase: 'final', dur: 6, title: 'המצב הסופי',
+        text: 'T3/T4 נמוכות, ולכן ההיפותלמוס מגביר את TRH. אך יותרת המוח הפגועה אינה מסוגלת להגיב, ו-TSH נשאר נמוך.',
+        highlight: ['hypothalamus', 'pituitary'], levels: { trh: 'high' }, blocked: ['fb_pit'] },
+    ],
+    explanation: {
+      mechanism: 'הכשל ביותרת המוח, ולכן הבלוטה התקינה אינה מקבלת די גירוי.',
+      feedback: 'ההיפותלמוס מגיב כראוי (TRH גבוה) אבל יותרת המוח אינה מסוגלת להגיב.',
+      note: 'T3/T4 נמוכות ו-TSH נמוך או תקין שאינו תואם (לא גבוה!): הכשל במעלה הבלוטה (משני). לעיתים TRH גבוה.',
+    },
+  },
+{
+    id: 'tertiary-hypo',
+    nameHe: 'תת-פעילות שלישונית של בלוטת התריס (היפותלמוס)',
+    type: 'tertiary-hypo',
+    disturbance: { source: 'hypothalamus', affected: 'תאי TRH בהיפותלמוס', kind: 'פגיעה בהיפותלמוס' },
+    directEffects: ['הפרשת TRH יורדת', 'יותרת המוח אינה מגורה, TSH ו-T3/T4 יורדים'],
+    feedbackConsequences: ['ההיפותלמוס הפגוע אינו יכול להגיב למשוב'],
+    final: { trh: 'low', tsh: 'low', t3t4: 'low' },
+    forwardOverrides: {},
+    consistencyOverrides: {
+      fb_pit: 'חוסר TRH מדכא את הפרשת ה-TSH גם כשהעיכוב הישיר של T3/T4 נחלש.',
+    },
+    steps: [
+      { phase: 'disturbance', dur: 6, title: 'פגיעה בהיפותלמוס',
+        text: 'התאים בהיפותלמוס המפרישים TRH נפגעים (הפרעה נדירה, בעיקר מגידול היפותלמי).',
+        highlight: ['hypothalamus'], status: { hypothalamus: 'destroyed' } },
+      { phase: 'response', dur: 6, title: 'ירידה ב-TRH',
+        text: 'ההיפותלמוס מפריש פחות TRH.',
+        highlight: ['hypothalamus'], levels: { trh: 'low' } },
+      { phase: 'response', dur: 6, title: 'יותרת המוח אינה מגורה',
+        text: 'בלי גירוי מספיק של TRH, יותרת המוח התקינה מפרישה פחות TSH.',
+        highlight: ['pituitary'], levels: { tsh: 'low' } },
+      { phase: 'final', dur: 6, title: 'המצב הסופי',
+        text: 'בלי TSH בלוטת התריס מפרישה פחות T3/T4. ההיפותלמוס הפגוע אינו מסוגל להגיב לירידה בהן, ולכן TRH נשאר נמוך.',
+        highlight: ['hypothalamus', 'thyroid'], status: { thyroid: 'atrophy' }, levels: { t3t4: 'low' }, blocked: ['fb_hyp'] },
+    ],
+    explanation: {
+      mechanism: 'הכשל בהיפותלמוס, ולכן יותרת המוח והבלוטה התקינות אינן מקבלות גירוי.',
+      feedback: 'ההיפותלמוס הפגוע אינו מסוגל להגיב למשוב, ולכן TRH נשאר נמוך.',
+      note: 'T3/T4, TSH ו-TRH נמוכים: הכשל בהיפותלמוס (שלישוני). כך מבדילים אותו מהמשנית, שבה TRH תקין או גבוה.',
+    },
+  },
+]);
+
+</script>
+  <script>
+/* מחלות ציר הקורטיזול (מבנה השדות מוסבר ב-diseases/thyroid.js ובקובץ README). */
+ENDO.registerDiseases('cortisol', [
+  {
+    id: 'normal',
+    nameHe: 'מצב תקין',
+    type: 'normal',
+    noIntro: true,
+    disturbance: null,
+    final: { crh: 'normal', acth: 'normal', cortisol: 'normal' },
+    steps: [
+      { phase: 'normal', dur: 6, title: 'מסלול ההפרשה',
+        text: 'ההיפותלמוס מפריש CRH ← יותרת המוח מפרישה ACTH ← קליפת האדרנל מפרישה קורטיזול שמשפיע על רקמות הגוף.',
+        highlight: ['hypothalamus', 'pituitary', 'adrenal'] },
+      { phase: 'normal', dur: 6, title: 'משוב שלילי',
+        text: 'קורטיזול גבוה מעכב הפרשת CRH ו-ACTH; קורטיזול נמוך מסיר את העיכוב. כך הרמה נשמרת יציבה.',
+        highlight: ['adrenal'] },
+    ],
+    explanation: {
+      mechanism: 'כל שלב בציר מגרה את השלב שאחריו.',
+      feedback: 'הקורטיזול מעכב את ההיפותלמוס ואת יותרת המוח, ולכן הרמות נשארות בטווח התקין.',
+      note: 'זהו מצב הייחוס להשוואה בכל המחלות.',
+    },
+  },
+
+  {
+    id: 'cushing-disease',
+    nameHe: 'מחלת קושינג (אדנומה ביותרת המוח)',
+    type: 'secondary-hyper',
+    disturbance: { source: 'pituitary', affected: 'תאי ACTH ביותרת המוח', kind: 'אדנומה' },
+    directEffects: ['ACTH עולה', 'האדרנל מגורה ומפריש קורטיזול בעודף'],
+    feedbackConsequences: ['CRH יורד', 'האדנומה מגיבה למשוב רק חלקית ולכן ACTH נשאר גבוה'],
+    final: { crh: 'low', acth: 'high', cortisol: 'high' },
+    forwardOverrides: { acth: 'autonomous' },
+    steps: [
+      { phase: 'disturbance', dur: 6, title: 'אדנומה ביותרת המוח',
+        text: 'גידול שפיר בתאי יותרת המוח המפרישים ACTH, שפועל באופן עצמאי.',
+        highlight: ['pituitary'], status: { pituitary: 'adenoma' } },
+      { phase: 'response', dur: 6, title: 'עודף ACTH',
+        text: 'האדנומה מפרישה ACTH בעודף.',
+        highlight: ['pituitary'], levels: { acth: 'high' } },
+      { phase: 'response', dur: 6, title: 'האדרנל מגורה',
+        text: 'ACTH גבוה מגרה את קליפת האדרנל, והקורטיזול עולה.',
+        highlight: ['adrenal'], status: { adrenal: 'hyper' }, levels: { cortisol: 'high' } },
+      { phase: 'final', dur: 6, title: 'המשוב אינו מספיק',
+        text: 'קורטיזול גבוה מעכב את ההיפותלמוס, ו-CRH יורד. אך האדנומה מגיבה למשוב רק חלקית וממשיכה להפריש ACTH.',
+        highlight: ['hypothalamus', 'pituitary'], levels: { crh: 'low' }, blocked: ['fb_pit'] },
+    ],
+    explanation: {
+      mechanism: 'אדנומה ביותרת המוח מפרישה ACTH ללא תלות ב-CRH.',
+      feedback: 'המשוב על ההיפותלמוס תקין (CRH נמוך). האדנומה מגיבה למשוב רק חלקית ולכן ACTH נשאר גבוה.',
+      note: 'קורטיזול גבוה ו-ACTH גבוה: הגורם ביותרת המוח.',
+    },
+  },
+
+  {
+    id: 'adrenal-adenoma',
+    nameHe: 'אדנומה של האדרנל המפרישה קורטיזול',
+    type: 'primary-hyper',
+    disturbance: { source: 'adrenal', affected: 'תאי קליפת האדרנל', kind: 'אדנומה' },
+    directEffects: ['הגידול מפריש קורטיזול ללא תלות ב-ACTH', 'קורטיזול עולה'],
+    feedbackConsequences: ['CRH ו-ACTH יורדים', 'הגידול ממשיך להפריש'],
+    final: { crh: 'low', acth: 'low', cortisol: 'high' },
+    forwardOverrides: { cortisol: 'autonomous' },
+    steps: [
+      { phase: 'disturbance', dur: 6, title: 'אדנומה בקליפת האדרנל',
+        text: 'גידול שפיר בקליפת האדרנל פועל באופן עצמאי, בלי להזדקק לגירוי של ACTH.',
+        highlight: ['adrenal'], status: { adrenal: 'adenoma' } },
+      { phase: 'response', dur: 6, title: 'עודף קורטיזול',
+        text: 'הגידול מפריש קורטיזול בעודף, והרמה בדם עולה.',
+        highlight: ['adrenal'], levels: { cortisol: 'high' } },
+      { phase: 'response', dur: 6, title: 'משוב שלילי מופעל',
+        text: 'קורטיזול גבוה מעכב את יותרת המוח וההיפותלמוס: ACTH ו-CRH יורדים.',
+        highlight: ['pituitary', 'hypothalamus'], levels: { acth: 'low', crh: 'low' } },
+      { phase: 'final', dur: 6, title: 'המצב הסופי',
+        text: 'הגידול אינו תלוי ב-ACTH, ולכן הקורטיזול נשאר גבוה גם כש-ACTH נמוך מאוד.',
+        highlight: ['adrenal'] },
+    ],
+    explanation: {
+      mechanism: 'אדנומה באדרנל מייצרת קורטיזול באופן אוטונומי.',
+      feedback: 'המשוב השלילי תקין ומדכא את CRH ו-ACTH. רקמת האדרנל התקינה, שאינה מקבלת גירוי, מצטמקת.',
+      note: 'קורטיזול גבוה ו-ACTH נמוך: הגורם בבלוטה עצמה.',
+    },
+  },
+
+  {
+    id: 'ectopic-acth',
+    nameHe: 'הפרשת ACTH אקטופית (מגידול מחוץ ליותרת המוח)',
+    type: 'ectopic',
+    disturbance: { source: 'external', affected: 'קולטן ל-ACTH בקליפת האדרנל', kind: 'ACTH ממקור גידולי מחוץ לציר' },
+    external: { shape: 'lungTumor', labelHe: 'גידול מחוץ ליותרת המוח (למשל בריאה או בלבלב)' },
+    directEffects: ['ACTH נכנס למערכת ממקור חיצוני', 'האדרנל מגורה והקורטיזול עולה'],
+    feedbackConsequences: ['CRH ו-ACTH של יותרת המוח יורדים', 'הגידול אינו מגיב למשוב'],
+    final: { crh: 'low', acth: 'low', cortisol: 'high', acth_ect: 'high' },
+    forwardOverrides: {},
+    steps: [
+      { phase: 'disturbance', dur: 6, title: 'ACTH ממקור חיצוני',
+        text: 'גידול מחוץ ליותרת המוח (בדרך כלל בריאה או בלבלב) מפריש ACTH. זהו אותו הורמון, אך הוא אינו מגיע מהציר ואינו מוסדר על ידו.',
+        highlight: ['external'], show: ['external'], levels: { acth_ect: 'high' } },
+      { phase: 'response', dur: 6, title: 'האדרנל מגורה',
+        text: 'ה-ACTH החיצוני מגרה את קליפת האדרנל, והקורטיזול עולה.',
+        highlight: ['adrenal'], status: { adrenal: 'hyper' }, levels: { cortisol: 'high' } },
+      { phase: 'response', dur: 6, title: 'משוב שלילי מופעל',
+        text: 'קורטיזול גבוה מעכב את ההיפותלמוס ואת יותרת המוח: CRH ו-ACTH שלהם יורדים.',
+        highlight: ['pituitary', 'hypothalamus'], levels: { acth: 'low', crh: 'low' } },
+      { phase: 'final', dur: 6, title: 'המצב הסופי',
+        text: 'הגידול אינו מגיב למשוב ולכן ממשיך להפריש ACTH באופן עצמאי, והקורטיזול נשאר גבוה.',
+        highlight: ['external'], blocked: ['nofb_ext'] },
+    ],
+    explanation: {
+      mechanism: 'גידול מחוץ לציר מפריש ACTH ומגרה את האדרנל.',
+      feedback: 'הקורטיזול מדכא את ה-CRH ואת ה-ACTH של יותרת המוח, אך הגידול אינו מושפע ממנו.',
+      note: 'קורטיזול גבוה, ACTH גבוה בדם ו-CRH נמוך: ההפרשה באה ממקור שאינו יותרת המוח.',
+    },
+  },
+
+  {
+    id: 'exogenous-gc',
+    nameHe: 'טיפול בגלוקוקורטיקואידים (מקור חיצוני)',
+    type: 'exogenous',
+    disturbance: { source: 'external', affected: 'ההיפותלמוס ויותרת המוח (משוב)', kind: 'תרופה' },
+    external: { shape: 'pill', labelHe: 'תרופה: גלוקוקורטיקואיד סינתטי (כגון פרדניזון)' },
+    directEffects: ['גלוקוקורטיקואיד סינתטי נכנס לגוף', 'פועל על הרקמות כמו קורטיזול'],
+    feedbackConsequences: ['CRH ו-ACTH יורדים', 'קליפת האדרנל מפרישה פחות קורטיזול טבעי'],
+    final: { crh: 'low', acth: 'low', cortisol: 'low', gc_ext: 'high' },
+    forwardOverrides: {},
+    steps: [
+      { phase: 'disturbance', dur: 6, title: 'תרופה מקבוצת הגלוקוקורטיקואידים',
+        text: 'תרופה סינתטית (למשל פרדניזון) נכנסת לגוף ופועלת על הרקמות כמו קורטיזול.',
+        highlight: ['external'], show: ['external'], levels: { gc_ext: 'high' } },
+      { phase: 'response', dur: 6, title: 'משוב שלילי מופעל',
+        text: 'ההיפותלמוס ויותרת המוח מזהים את התרופה כרמה גבוהה של גלוקוקורטיקואיד. CRH ו-ACTH יורדים.',
+        highlight: ['pituitary', 'hypothalamus'], levels: { crh: 'low', acth: 'low' } },
+      { phase: 'response', dur: 6, title: 'האדרנל מצטמצם',
+        text: 'בלי גירוי של ACTH, קליפת האדרנל מפרישה פחות קורטיזול טבעי, ועם הזמן מצטמקת.',
+        highlight: ['adrenal'], status: { adrenal: 'atrophy' }, levels: { cortisol: 'low' } },
+      { phase: 'final', dur: 6, title: 'המצב הסופי',
+        text: 'הקורטיזול הטבעי נמוך, אבל השפעת התרופה על הרקמות גבוהה. הפסקה פתאומית של התרופה מסוכנת, כי האדרנל אינו מספיק לפעול מיד.',
+        highlight: ['external', 'adrenal'] },
+    ],
+    explanation: {
+      mechanism: 'תרופה גלוקוקורטיקואידית פועלת כמו קורטיזול ומפעילה את המשוב השלילי.',
+      feedback: 'CRH ו-ACTH יורדים, והאדרנל מפריש פחות קורטיזול טבעי. יש להבחין בין הקורטיזול הטבעי לבין התרופה.',
+      note: 'קורטיזול טבעי נמוך עם ACTH נמוך, ובמקביל השפעה גבוהה של גלוקוקורטיקואיד חיצוני.',
+    },
+  },
+
+  {
+    id: 'addison',
+    nameHe: 'אי-ספיקה ראשונית של האדרנל (מחלת אדיסון)',
+    type: 'primary-hypo',
+    disturbance: { source: 'adrenal', affected: 'תאי קליפת האדרנל', kind: 'פגיעה ברקמת האדרנל' },
+    directEffects: ['קליפת האדרנל מאבדת את יכולת ייצור הקורטיזול', 'קורטיזול יורד'],
+    feedbackConsequences: ['המשוב נחלש', 'CRH ו-ACTH עולים'],
+    final: { crh: 'high', acth: 'high', cortisol: 'low' },
+    forwardOverrides: { cortisol: 'impaired' },
+    steps: [
+      { phase: 'disturbance', dur: 6, title: 'פגיעה בקליפת האדרנל',
+        text: 'קליפת האדרנל נפגעת (למשל בתהליך אוטואימוני) ומאבדת את יכולתה לייצר קורטיזול.',
+        highlight: ['adrenal'], status: { adrenal: 'destroyed' } },
+      { phase: 'response', dur: 6, title: 'ירידה בקורטיזול',
+        text: 'האדרנל הפגוע מפריש פחות קורטיזול.',
+        highlight: ['adrenal'], levels: { cortisol: 'low' } },
+      { phase: 'response', dur: 6, title: 'המשוב השלילי נחלש',
+        text: 'כשהקורטיזול נמוך, העיכוב על ההיפותלמוס ועל יותרת המוח נחלש, ו-CRH ו-ACTH עולים.',
+        highlight: ['pituitary', 'hypothalamus'], levels: { crh: 'high', acth: 'high' } },
+      { phase: 'final', dur: 6, title: 'המצב הסופי',
+        text: 'ACTH גבוה אינו מצליח לעורר את האדרנל הפגוע, והקורטיזול נשאר נמוך.',
+        highlight: ['adrenal'] },
+    ],
+    explanation: {
+      mechanism: 'הבעיה באדרנל עצמו, ולכן אין ייצור מספיק של קורטיזול.',
+      feedback: 'המשוב תקין: הירידה בקורטיזול מעלה את CRH ואת ACTH.',
+      note: 'קורטיזול נמוך עם ACTH גבוה: הכשל באדרנל (ראשוני). ACTH גבוה (יחד עם MSH) גורם להכהיית העור. במחלה הראשונית נפגע גם האלדוסטרון.',
+    },
+  },
+
+  {
+    id: 'secondary-adrenal-insufficiency',
+    nameHe: 'אי-ספיקה משנית של האדרנל',
+    type: 'secondary-hypo',
+    disturbance: { source: 'pituitary', affected: 'תאי ACTH ביותרת המוח', kind: 'פגיעה ביותרת המוח' },
+    directEffects: ['הפרשת ACTH יורדת', 'האדרנל אינו מגורה והקורטיזול יורד'],
+    feedbackConsequences: ['CRH עולה', 'יותרת המוח הפגועה אינה יכולה להגיב'],
+    final: { crh: 'high', acth: 'low', cortisol: 'low' },
+    forwardOverrides: { acth: 'impaired' },
+    steps: [
+      { phase: 'disturbance', dur: 6, title: 'פגיעה ביותרת המוח',
+        text: 'תאי יותרת המוח המפרישים ACTH נפגעים (למשל בגידול או בניתוח).',
+        highlight: ['pituitary'], status: { pituitary: 'destroyed' } },
+      { phase: 'response', dur: 6, title: 'ירידה ב-ACTH',
+        text: 'יותרת המוח מפרישה פחות ACTH.',
+        highlight: ['pituitary'], levels: { acth: 'low' } },
+      { phase: 'response', dur: 6, title: 'האדרנל אינו מגורה',
+        text: 'בלי גירוי מספיק של ACTH, קליפת האדרנל מפרישה פחות קורטיזול ועם הזמן מצטמקת.',
+        highlight: ['adrenal'], status: { adrenal: 'atrophy' }, levels: { cortisol: 'low' } },
+      { phase: 'final', dur: 6, title: 'המצב הסופי',
+        text: 'הקורטיזול נמוך ולכן ההיפותלמוס מגביר את CRH. אך יותרת המוח הפגועה אינה מסוגלת להגיב, ו-ACTH נשאר נמוך.',
+        highlight: ['hypothalamus', 'pituitary'], levels: { crh: 'high' }, blocked: ['fb_pit'] },
+    ],
+    explanation: {
+      mechanism: 'הכשל ביותרת המוח, ולכן האדרנל התקין אינו מקבל די גירוי.',
+      feedback: 'ההיפותלמוס מגיב כראוי (CRH גבוה), אך יותרת המוח אינה מסוגלת להגיב.',
+      note: 'קורטיזול נמוך עם ACTH נמוך או תקין (לא גבוה!): הכשל במעלה האדרנל (משני). אין הכהיית עור, והאלדוסטרון תקין כי הוא נשלט בעיקר על ידי מערכת הרנין-אנגיוטנסין.',
+    },
+  },
+]);
+
+</script>
+  <script>
+/* מחלות ציר הורמון הגדילה (מבנה השדות מוסבר ב-diseases/thyroid.js ובקובץ README).
+   consistencyOverrides: קשתות משוב שהאפקט שלהן נדרס על ידי גורם חזק יותר — הסיבה מתועדת לבדיקת האיכות. */
+ENDO.registerDiseases('gh', [
+  {
+    id: 'normal',
+    nameHe: 'מצב תקין',
+    type: 'normal',
+    noIntro: true,
+    disturbance: null,
+    final: { ghrh: 'normal', ss: 'normal', gh: 'normal', igf1: 'normal' },
+    steps: [
+      { phase: 'normal', dur: 6, title: 'מסלול ההפרשה',
+        text: 'GHRH מגרה את יותרת המוח להפריש GH, וסומטוסטטין מעכב אותה. ה-GH מגרה את הכבד להפריש IGF-1, ושניהם משפיעים על גדילה ועל רקמות הגוף.',
+        highlight: ['hypothalamus', 'pituitary', 'liver'] },
+      { phase: 'normal', dur: 6, title: 'משוב שלילי',
+        text: 'IGF-1 גבוה מעכב את GHRH ואת הפרשת ה-GH מיותרת המוח. IGF-1 נמוך מסיר את העיכוב. כך הרמות נשמרות יציבות.',
+        highlight: ['liver'] },
+    ],
+    explanation: {
+      mechanism: 'GHRH ממריץ ו-סומטוסטטין מעכב את הפרשת GH. ה-GH מגרה ייצור IGF-1 בכבד.',
+      feedback: 'IGF-1 מעכב את GHRH ואת הפרשת ה-GH מיותרת המוח, ולכן הרמות נשארות בטווח התקין.',
+      note: 'זהו מצב הייחוס להשוואה בכל המחלות.',
+    },
+  },
+
+  {
+    id: 'acromegaly',
+    nameHe: 'ענקות / אקרומגליה (אדנומה ביותרת המוח המפרישה GH)',
+    type: 'secondary-hyper',
+    disturbance: { source: 'pituitary', affected: 'תאי GH ביותרת המוח', kind: 'אדנומה' },
+    directEffects: ['GH עולה', 'הכבד מגורה ו-IGF-1 עולה'],
+    feedbackConsequences: ['GHRH יורד', 'האדנומה אינה מגיבה למשוב ולסומטוסטטין'],
+    final: { ghrh: 'low', ss: 'normal', gh: 'high', igf1: 'high' },
+    forwardOverrides: { gh: 'autonomous' },
+    steps: [
+      { phase: 'disturbance', dur: 6, title: 'אדנומה ביותרת המוח',
+        text: 'גידול שפיר (אדנומה) בתאים הסומטוטרופיים של יותרת המוח. הוא מפריש GH באופן עצמאי, בלי להגיב לאות העיכוב של הסומטוסטטין.',
+        highlight: ['pituitary'], status: { pituitary: 'adenoma' } },
+      { phase: 'response', dur: 6, title: 'עודף GH',
+        text: 'האדנומה מפרישה GH בעודף.',
+        highlight: ['pituitary'], levels: { gh: 'high' } },
+      { phase: 'response', dur: 6, title: 'הכבד מגורה',
+        text: 'GH גבוה מגרה את הכבד, ו-IGF-1 עולה.',
+        highlight: ['liver'], status: { liver: 'hyper' }, levels: { igf1: 'high' } },
+      { phase: 'final', dur: 6, title: 'המשוב אינו מספיק',
+        text: 'IGF-1 גבוה מעכב את GHRH. אך האדנומה אינה מגיבה למשוב וממשיכה להפריש GH.',
+        highlight: ['hypothalamus', 'pituitary'], levels: { ghrh: 'low' }, blocked: ['fb_pit'] },
+    ],
+    explanation: {
+      mechanism: 'אדנומה ביותרת המוח מפרישה GH ללא תלות ב-GHRH.',
+      feedback: 'המשוב על ההיפותלמוס תקין (GHRH נמוך). האדנומה אינה מגיבה למשוב.',
+      note: 'GH ו-IGF-1 גבוהים. בבגרים זו אקרומגליה, ובילדים (לפני סגירת לוחות הגדילה) זו ענקות.',
+    },
+  },
+
+  {
+    id: 'gh-deficiency-pituitary',
+    nameHe: 'מחסור ב-GH – פגיעה ביותרת המוח',
+    type: 'secondary-hypo',
+    disturbance: { source: 'pituitary', affected: 'תאי GH ביותרת המוח', kind: 'פגיעה ביותרת המוח' },
+    directEffects: ['הפרשת GH יורדת', 'הכבד אינו מגורה ו-IGF-1 יורד'],
+    feedbackConsequences: ['GHRH עולה', 'יותרת המוח הפגועה אינה יכולה להגיב'],
+    final: { ghrh: 'high', ss: 'normal', gh: 'low', igf1: 'low' },
+    forwardOverrides: { gh: 'impaired' },
+    steps: [
+      { phase: 'disturbance', dur: 6, title: 'פגיעה ביותרת המוח',
+        text: 'תאי יותרת המוח המפרישים GH נפגעים (למשל בגידול, בזיהום, בטראומה או מסיבה מולדת).',
+        highlight: ['pituitary'], status: { pituitary: 'destroyed' } },
+      { phase: 'response', dur: 6, title: 'ירידה ב-GH',
+        text: 'יותרת המוח מפרישה פחות GH.',
+        highlight: ['pituitary'], levels: { gh: 'low' } },
+      { phase: 'response', dur: 6, title: 'הכבד אינו מגורה',
+        text: 'בלי גירוי מספיק של GH, הכבד מפריש פחות IGF-1.',
+        highlight: ['liver'], levels: { igf1: 'low' } },
+      { phase: 'final', dur: 6, title: 'המצב הסופי',
+        text: 'IGF-1 נמוך ולכן העיכוב על ההיפותלמוס נחלש וה-GHRH עולה. אך יותרת המוח הפגועה אינה מסוגלת להגיב, ו-GH נשאר נמוך.',
+        highlight: ['hypothalamus', 'pituitary'], levels: { ghrh: 'high' }, blocked: ['fb_pit'] },
+    ],
+    explanation: {
+      mechanism: 'הכשל ביותרת המוח, ולכן אין מספיק GH וגם IGF-1 נמוך.',
+      feedback: 'ההיפותלמוס מגיב כראוי (GHRH גבוה), אך יותרת המוח אינה מסוגלת להגיב.',
+      note: 'GH ו-IGF-1 נמוכים עם GHRH גבוה: הכשל ביותרת המוח.',
+    },
+  },
+
+  {
+    id: 'gh-deficiency-hypothalamus',
+    nameHe: 'מחסור ב-GH – פגיעה בהיפותלמוס (מחסור ב-GHRH)',
+    type: 'tertiary-hypo',
+    disturbance: { source: 'hypothalamus', affected: 'תאי GHRH בהיפותלמוס', kind: 'פגיעה בהיפותלמוס' },
+    directEffects: ['הפרשת GHRH יורדת', 'יותרת המוח אינה מגורה ו-GH יורד'],
+    feedbackConsequences: ['ההיפותלמוס הפגוע אינו יכול להגיב למשוב'],
+    final: { ghrh: 'low', ss: 'normal', gh: 'low', igf1: 'low' },
+    forwardOverrides: {},
+    consistencyOverrides: {
+      fb_pit: 'חוסר GHRH מדכא את הפרשת ה-GH גם כשהעיכוב הישיר של IGF-1 נחלש.',
+    },
+    steps: [
+      { phase: 'disturbance', dur: 6, title: 'פגיעה בהיפותלמוס',
+        text: 'התאים בהיפותלמוס המפרישים GHRH נפגעים (למשל בגידול או בקרינה).',
+        highlight: ['hypothalamus'], status: { hypothalamus: 'destroyed' } },
+      { phase: 'response', dur: 6, title: 'ירידה ב-GHRH',
+        text: 'ההיפותלמוס מפריש פחות GHRH.',
+        highlight: ['hypothalamus'], levels: { ghrh: 'low' } },
+      { phase: 'response', dur: 6, title: 'יותרת המוח אינה מגורה',
+        text: 'בלי גירוי מספיק של GHRH, יותרת המוח התקינה מפרישה פחות GH.',
+        highlight: ['pituitary'], levels: { gh: 'low' } },
+      { phase: 'final', dur: 6, title: 'המצב הסופי',
+        text: 'ה-GH הנמוך מוריד את IGF-1. ההיפותלמוס הפגוע אינו מסוגל להגיב לירידה ב-IGF-1, ולכן GHRH נשאר נמוך.',
+        highlight: ['hypothalamus', 'liver'], levels: { igf1: 'low' }, blocked: ['fb_hyp'] },
+    ],
+    explanation: {
+      mechanism: 'הכשל בהיפותלמוס, ולכן יותרת המוח התקינה אינה מקבלת גירוי של GHRH.',
+      feedback: 'ההיפותלמוס הפגוע אינו מסוגל להגיב למשוב, ולכן GHRH נשאר נמוך.',
+      note: 'GH ו-IGF-1 נמוכים עם GHRH נמוך (לא גבוה!): הכשל בהיפותלמוס. כך מבדילים אותו ממחסור שמקורו ביותרת המוח.',
+    },
+  },
+{
+    id: 'laron',
+    nameHe: 'תסמונת לרון (עמידות לקולטן ל-GH)',
+    type: 'resistance',
+    disturbance: { source: 'liver', affected: 'קולטן ל-GH (GHR)', kind: 'מוטציה בקולטן' },
+    directEffects: ['GH אינו נקשר לקולטן הפגום', 'IGF-1 אינו נוצר'],
+    feedbackConsequences: ['אין IGF-1, ולכן אין משוב', 'GHRH ו-GH עולים'],
+    final: { ghrh: 'high', ss: 'normal', gh: 'high', igf1: 'low' },
+    forwardOverrides: { igf1: 'impaired' },
+    steps: [
+      { phase: 'disturbance', dur: 6, title: 'פגם בקולטן ל-GH',
+        text: 'מוטציה גנטית בקולטן להורמון הגדילה (GHR) בתאי הכבד ובתאי יעד אחרים. ה-GH מגיע, אך אינו יכול להיקשר ולהפעיל את התא.',
+        highlight: ['liver'], status: { liver: 'resistant' } },
+      { phase: 'response', dur: 6, title: 'IGF-1 אינו נוצר',
+        text: 'בלי הפעלת הקולטן, הכבד אינו מייצר IGF-1 ורמתו צונחת. הגדילה נעצרת.',
+        highlight: ['liver'], levels: { igf1: 'low' } },
+      { phase: 'response', dur: 6, title: 'המשוב השלילי נעלם',
+        text: 'IGF-1 הוא האות שמעכב את GHRH ואת הפרשת ה-GH. כשהוא נעלם, ה-GHRH וה-GH עולים.',
+        highlight: ['hypothalamus', 'pituitary'], levels: { ghrh: 'high', gh: 'high' } },
+      { phase: 'final', dur: 6, title: 'הפרדוקס של לרון',
+        text: 'רמות ה-GH גבוהות, אבל הקולטן פגום ולכן אין תגובה והגוף מתנהג כאילו אין GH. IGF-1 נשאר נמוך.',
+        highlight: ['liver', 'pituitary'] },
+    ],
+    explanation: {
+      mechanism: 'מוטציה בקולטן ל-GH מונעת מההורמון להפעיל את תאי המטרה, ולכן ה-IGF-1 אינו נוצר.',
+      feedback: 'בלי IGF-1 אין משוב שלילי, ולכן ה-GHRH וה-GH עולים בלי הועיל.',
+      note: 'GH גבוה עם IGF-1 נמוך: הבעיה בקולטן. כך מבחינים בין לרון לבין חוסר ב-GH. הטיפול הוא IGF-1 סינתטי, כי GH סינתטי לא יועיל.',
+    },
+  },
+]);
+
+</script>
+  <script>
+/* ==========================================================================
+   app.js — הממשק: מסך בית, בחירת ציר, מצב למידה ומצב אבחון.
+   ========================================================================== */
+(function () {
+  'use strict';
+
+  const E = window.ENDO;
+  const Scene = window.ENDO_Scene;
+  const Simulator = window.ENDO_Simulator;
+  const ILL = window.ENDO_ILLUSTRATIONS;
+
+  const $ = (s, r) => (r || document).querySelector(s);
+
+  const TYPE_HE = {
+    normal: 'תקין',
+    'primary-hyper': 'ראשוני · יתר-פעילות',
+    'secondary-hyper': 'משני · יתר-פעילות',
+    'primary-hypo': 'ראשוני · תת-פעילות',
+    'secondary-hypo': 'משני · תת-פעילות',
+    'tertiary-hypo': 'שלישוני · תת-פעילות',
+    resistance: 'עמידות לקולטן',
+    ectopic: 'אקטופי',
+    exogenous: 'חיצוני (תרופה)',
+  };
+  const STATE_HE = E.LEVEL_HE;
+
+  const ICON_PAUSE = '<svg viewBox="0 0 24 24" width="26" height="26"><path d="M8 5v14M16 5v14" stroke="currentColor" stroke-width="3.4" stroke-linecap="round"/></svg>';
+  const ICON_PLAY = '<svg viewBox="0 0 24 24" width="26" height="26"><path d="M8 5l11 7-11 7z" fill="currentColor" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>';
+  const ICON_REPLAY = '<svg viewBox="0 0 24 24" width="26" height="26"><path d="M4 12a8 8 0 1 0 3-6.2M4 4v5h5" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+
+  const app = {
+    axisId: null,
+    mode: 'learn',
+    diseaseId: 'normal',
+    sim: null,
+    diag: { current: null, selected: null, answered: false, correct: false, last: null, score: { ok: 0, total: 0 }, n: 0 },
+  };
+
+  function h(tag, attrs, kids) {
+    const n = document.createElement(tag);
+    if (attrs) {
+      Object.keys(attrs).forEach((k) => {
+        if (k === 'class') n.className = attrs[k];
+        else if (k === 'html') n.innerHTML = attrs[k];
+        else if (k === 'text') n.textContent = attrs[k];
+        else if (k.startsWith('on')) n.addEventListener(k.slice(2), attrs[k]);
+        else n.setAttribute(k, attrs[k]);
+      });
+    }
+    (kids || []).forEach((c) => n.appendChild(typeof c === 'string' ? document.createTextNode(c) : c));
+    return n;
+  }
+
+  /* ------------------------------------------------------------------ */
+  /* מסך בית                                                            */
+  /* ------------------------------------------------------------------ */
+
+  function renderHome() {
+    const grid = $('#axis-grid');
+    grid.innerHTML = '';
+    E.listAxes().forEach((axis) => {
+      const ill = ILL[axis.icon];
+      const icon = h('div', { class: 'axis-icon', html:
+        `<svg viewBox="-110 -90 220 180" aria-hidden="true"><g class="node" data-shape="${axis.icon}"><g class="illus">${ill.svg}</g></g></svg>` });
+      const count = axis.diseases.filter((d) => d.type !== 'normal').length;
+      const card = h('button', { class: 'axis-card', type: 'button', style: `--accent:${axis.accent}`, onclick: () => openAxis(axis.id, 'learn') }, [
+        icon,
+        h('div', { class: 'axis-card-body' }, [
+          h('h3', { text: axis.nameHe }),
+          h('p', { text: axis.chainHe }),
+          h('span', { class: 'pill', text: `${count} מצבים קליניים` }),
+        ]),
+      ]);
+      grid.appendChild(card);
+    });
+  }
+
+  function showScreen(name) {
+    $('#home').hidden = name !== 'home';
+    $('#axis').hidden = name !== 'axis';
+    $('#credit').hidden = name !== 'home'; // קרדיט מופיע רק במסך הראשון
+    window.scrollTo(0, 0);
+  }
+
+  function goHome() {
+    destroySim();
+    app.axisId = null;
+    history.replaceState(null, '', location.pathname);
+    showScreen('home');
+  }
+
+  /* ------------------------------------------------------------------ */
+  /* מסך ציר                                                            */
+  /* ------------------------------------------------------------------ */
+
+  function currentAxis() { return E.getAxis(app.axisId); }
+
+  function openAxis(id, mode) {
+    app.axisId = id;
+    app.diag = { current: null, selected: null, answered: false, correct: false, last: null, score: { ok: 0, total: 0 }, n: 0 };
+    app.diseaseId = 'normal';
+    $('#axis-title').textContent = currentAxis().nameHe;
+    $('#axis').style.setProperty('--accent', currentAxis().accent);
+    showScreen('axis');
+    setMode(mode || 'learn');
+  }
+
+  function setMode(mode) {
+    app.mode = mode;
+    history.replaceState(null, '', `#${app.axisId}/${mode}`);
+    document.querySelectorAll('.tabs button').forEach((b) => {
+      const on = b.dataset.mode === mode;
+      b.setAttribute('aria-selected', on ? 'true' : 'false');
+      b.classList.toggle('on', on);
+    });
+    if (mode === 'learn') {
+      renderLearnPanel();
+      loadSim(E.getDisease(app.axisId, app.diseaseId), true);
+    } else {
+      // כניסה למצב אבחון תמיד מתחילה ללא מקרה פתוח (הניקוד נשמר)
+      Object.assign(app.diag, { current: null, selected: null, answered: false, correct: false });
+      renderDiagPanel();
+      destroySim();
+      prepareDiagStage();
+    }
+  }
+
+  function destroySim() {
+    if (app.sim) { app.sim.destroy(); app.sim = null; }
+  }
+
+  /** טוען סימולציה חדשה. guided=false → מצב אבחון (בלי רמזים). */
+  function loadSim(disease, guided) {
+    destroySim();
+    const axis = currentAxis();
+    const svg = $('#stage');
+    const scene = new Scene(svg, axis);
+    buildLevelsPanel(axis);
+    app.guided = guided;
+    if (!guided) $('#panel-explain').hidden = true; // במצב אבחון אין הסבר עד לשליחת תשובה
+    app.sim = new Simulator(scene, disease, {
+      guided,
+      onStep: handleStep,
+      onEnd: () => {},
+      onLevels: handleLevels,
+      onPlayState: handlePlayState,
+    });
+    app.sim.setSpeed(parseFloat($('#c-speed').value));
+    buildDots();
+    syncDots(app.sim.index);
+    $('#controls').classList.remove('disabled');
+  }
+
+  /** מסך אבחון לפני תחילת מקרה: ציר נקי במצב תקין, בלי אנימציה. */
+  function prepareDiagStage() {
+    const axis = currentAxis();
+    new Scene($('#stage'), axis);
+    buildLevelsPanel(axis);
+    $('#dots').innerHTML = '';
+    $('#stage-badge').textContent = '';
+    $('#stage-badge').hidden = true;
+    $('#controls').classList.add('disabled');
+    $('#c-play').innerHTML = ICON_PLAY;
+    $('#panel-explain').hidden = true;
+    renderCaption(null, null, null);
+  }
+
+  /* ---------- פאנל מצב למידה ---------- */
+
+  function renderLearnPanel() {
+    const axis = currentAxis();
+    const box = $('#panel-mode');
+    box.innerHTML = '';
+    box.appendChild(h('h3', { text: 'בחרו מצב קליני' }));
+    box.appendChild(h('p', { class: 'hint', text: 'האנימציה תמיד מתחילה מהציר התקין.' }));
+    const list = h('div', { class: 'chips', role: 'group', 'aria-label': 'מצבים קליניים' });
+    axis.diseases.forEach((d) => {
+      const chip = h('button', {
+        class: 'chip-btn' + (d.id === app.diseaseId ? ' on' : ''), type: 'button', 'data-id': d.id,
+        'aria-pressed': d.id === app.diseaseId ? 'true' : 'false',
+        onclick: () => {
+          app.diseaseId = d.id;
+          list.querySelectorAll('.chip-btn').forEach((c) => {
+            const on = c.dataset.id === d.id;
+            c.classList.toggle('on', on);
+            c.setAttribute('aria-pressed', on ? 'true' : 'false');
+          });
+          loadSim(d, true);
+        },
+      }, [
+        h('span', { class: 'chip-name', text: d.nameHe }),
+        h('span', { class: 'chip-tag t-' + d.type, text: TYPE_HE[d.type] || '' }),
+      ]);
+      list.appendChild(chip);
+    });
+    box.appendChild(list);
+  }
+
+  /* ---------- פאנל מצב אבחון ---------- */
+
+  function renderDiagPanel() {
+    const axis = currentAxis();
+    const dg = app.diag;
+    const box = $('#panel-mode');
+    box.innerHTML = '';
+
+    const head = h('div', { class: 'diag-head' }, [
+      h('h3', { text: 'אתגר אבחון' }),
+      h('span', { class: 'score', text: `נכון ${dg.score.ok} מתוך ${dg.score.total}` }),
+    ]);
+    box.appendChild(head);
+
+    if (!dg.current) {
+      box.appendChild(h('p', { text: 'המערכת תבחר באקראי מצב קליני בציר הזה. לא יוצגו שם המחלה ולא מקום ההפרעה. התבוננו בהורמונים ובמשוב, ובחרו את האבחנה.' }));
+      box.appendChild(h('button', { class: 'btn primary wide', type: 'button', onclick: startCase }, ['התחל מקרה']));
+      return;
+    }
+
+    box.appendChild(h('p', { class: 'hint', text: `מקרה ${dg.n}: מה האבחנה?` }));
+    const group = h('div', { class: 'options', role: 'radiogroup', 'aria-label': 'אפשרויות אבחנה' });
+    axis.diseases.filter((d) => d.type !== 'normal').forEach((d) => {
+      let cls = 'opt';
+      if (dg.selected === d.id) cls += ' sel';
+      if (dg.answered && d.id === dg.current.id) cls += ' right';
+      if (dg.answered && dg.selected === d.id && d.id !== dg.current.id) cls += ' wrong';
+      const o = h('button', {
+        class: cls, type: 'button', role: 'radio', 'aria-checked': dg.selected === d.id ? 'true' : 'false',
+        onclick: () => {
+          if (dg.answered) return;
+          dg.selected = d.id;
+          renderDiagPanel();
+        },
+      }, [h('span', { class: 'radio-dot' }), h('span', { text: d.nameHe })]);
+      if (dg.answered) o.disabled = true;
+      group.appendChild(o);
+    });
+    box.appendChild(group);
+
+    if (!dg.answered) {
+      const submit = h('button', { class: 'btn primary wide', type: 'button', onclick: submitAnswer }, ['שלח תשובה']);
+      if (!dg.selected) submit.disabled = true;
+      box.appendChild(submit);
+    } else {
+      const chosen = axis.diseases.find((d) => d.id === dg.selected);
+      const res = h('div', { class: 'result ' + (dg.correct ? 'ok' : 'bad'), role: 'status' }, [
+        h('b', { text: dg.correct ? 'נכון!' : 'לא מדויק' }),
+        h('span', { text: dg.correct
+          ? `האבחנה: ${dg.current.nameHe}.`
+          : `האבחנה הנכונה: ${dg.current.nameHe}. בחרתם: ${chosen.nameHe}.` }),
+        h('span', { class: 'sub', text: 'עכשיו האנימציה חוזרת עם סימון מקור ההפרעה וההסבר.' }),
+      ]);
+      box.appendChild(res);
+      box.appendChild(h('div', { class: 'row' }, [
+        h('button', { class: 'btn primary', type: 'button', onclick: startCase }, ['מקרה נוסף']),
+        h('button', { class: 'btn', type: 'button', onclick: () => app.sim && app.sim.restart() }, ['הפעל שוב']),
+      ]));
+    }
+  }
+
+  function startCase() {
+    const axis = currentAxis();
+    const dg = app.diag;
+    const pool = axis.diseases.filter((d) => d.type !== 'normal' && d.id !== dg.last);
+    const pick = pool[Math.floor(Math.random() * pool.length)];
+    dg.current = pick;
+    dg.last = pick.id;
+    dg.selected = null;
+    dg.answered = false;
+    dg.correct = false;
+    dg.n += 1;
+    renderDiagPanel();
+    loadSim(pick, false);
+  }
+
+  function submitAnswer() {
+    const dg = app.diag;
+    if (!dg.selected || dg.answered) return;
+    dg.answered = true;
+    dg.correct = dg.selected === dg.current.id;
+    dg.score.total += 1;
+    if (dg.correct) dg.score.ok += 1;
+    renderDiagPanel();
+    loadSim(dg.current, true); // חשיפה: אותה הגדרת מחלה, בתצוגה מונחית
+    showExplanation(dg.current);
+  }
+
+  /* ---------- כיתוב, כפתורי שלבים, רמות ---------- */
+
+  function renderCaption(i, step, sim) {
+    const box = $('#panel-caption');
+    box.innerHTML = '';
+    if (!sim) {
+      box.appendChild(h('div', { class: 'cap-step', text: app.mode === 'diag' ? 'מוכנים?' : '' }));
+      box.appendChild(h('p', { text: app.mode === 'diag'
+        ? 'לחצו על "התחל מקרה". הציר יוצג תחילה במצב תקין, ולאחר מכן תתחיל להשתנות. אין כיתובים, כדי שתוכלו לאבחן בעצמכם.'
+        : '' }));
+      return;
+    }
+    if (app.guided) {
+      box.appendChild(h('div', { class: 'cap-step', text: `שלב ${i + 1} מתוך ${sim.stepCount}` }));
+      box.appendChild(h('h3', { class: 'ph-' + step.phase, text: step.title }));
+      box.appendChild(h('p', { text: step.text }));
+    } else {
+      box.appendChild(h('div', { class: 'cap-step', text: 'צופים במקרה' }));
+      box.appendChild(h('h3', { class: 'ph-' + step.phase, text: E.PHASE_NEUTRAL_HE[step.phase] }));
+      box.appendChild(h('p', { text: 'שימו לב לשבבי הרמה, לתנועת ההורמונים ולחצי המשוב: מה עולה, מה יורד, ומה קורה למשוב?' }));
+    }
+  }
+
+  function handleStep(i, step, sim) {
+    renderCaption(i, step, sim);
+    const badge = $('#stage-badge');
+    badge.hidden = false;
+    badge.textContent = app.guided ? step.title : E.PHASE_NEUTRAL_HE[step.phase];
+    badge.className = 'stage-badge ph-' + step.phase;
+    syncDots(i);
+    $('#c-prev').disabled = i === 0;
+    $('#c-next').disabled = i === sim.stepCount - 1;
+    // הסבר מלא: בשלב האחרון של מצב למידה (בחשיפת אבחון הוא כבר מוצג)
+    if (app.guided && i === sim.stepCount - 1) showExplanation(sim.disease);
+    else if (app.mode === 'learn') $('#panel-explain').hidden = true;
+  }
+
+  function syncDots(i) {
+    document.querySelectorAll('#dots .dot').forEach((d, k) => {
+      d.classList.toggle('on', k === i);
+      d.classList.toggle('done', k < i);
+    });
+  }
+
+  function showExplanation(disease) {
+    const ex = disease.explanation;
+    const box = $('#panel-explain');
+    if (!ex) { box.hidden = true; return; }
+    box.innerHTML = '';
+    box.appendChild(h('h3', { text: 'סיכום: ' + disease.nameHe }));
+    [['מה קרה?', ex.mechanism], ['מה קורה למשוב?', ex.feedback], ['איך מזהים?', ex.note]].forEach(([t, body]) => {
+      box.appendChild(h('div', { class: 'ex-row' }, [h('b', { text: t }), h('p', { text: body })]));
+    });
+    box.hidden = false;
+  }
+
+  function buildDots() {
+    const dots = $('#dots');
+    dots.innerHTML = '';
+    for (let i = 0; i < app.sim.stepCount; i++) {
+      dots.appendChild(h('button', {
+        class: 'dot', type: 'button', 'aria-label': `מעבר לשלב ${i + 1}`,
+        onclick: () => { app.sim.ended = false; app.sim.goto(i, app.sim.paused); },
+      }));
+    }
+  }
+
+  function handlePlayState(sim) {
+    const b = $('#c-play');
+    if (sim.ended) { b.innerHTML = ICON_REPLAY; b.setAttribute('aria-label', 'הפעלה חוזרת'); }
+    else if (sim.paused) { b.innerHTML = ICON_PLAY; b.setAttribute('aria-label', 'הפעלה'); }
+    else { b.innerHTML = ICON_PAUSE; b.setAttribute('aria-label', 'השהיה'); }
+  }
+
+  function buildLevelsPanel(axis) {
+    const box = $('#panel-levels');
+    box.innerHTML = '';
+    box.appendChild(h('h3', { text: 'רמות ההורמונים' }));
+    const list = h('div', { class: 'levels' });
+    Object.keys(axis.hormones).forEach((id) => {
+      const hm = axis.hormones[id];
+      const glyph = h('span', { class: 'glyph', html:
+        `<svg viewBox="-12 -12 24 24" width="26" height="26" aria-hidden="true"><use href="#p-${hm.shape}" fill="${hm.color}" stroke="${hm.stroke || (hm.shape === 'antibody' ? hm.color : 'rgba(255,255,255,.55)')}" stroke-width="${hm.stroke ? 1.5 : 0.8}"/></svg>` });
+      const row = h('div', { class: 'level-row' + (hm.external ? ' ext' : ''), 'data-h': id, 'data-state': hm.external ? 'none' : 'normal' }, [
+        glyph,
+        h('div', { class: 'lv-name' }, [h('b', { text: hm.abbr }), h('span', { text: hm.he })]),
+        h('span', { class: 'lv-pill', text: hm.external ? '' : STATE_HE.normal }),
+      ]);
+      list.appendChild(row);
+    });
+    box.appendChild(list);
+  }
+
+  function handleLevels(states) {
+    Object.keys(states).forEach((id) => {
+      const row = document.querySelector(`.level-row[data-h="${id}"]`);
+      if (!row) return;
+      const s = states[id];
+      row.setAttribute('data-state', s);
+      row.querySelector('.lv-pill').textContent = STATE_HE[s] || '';
+    });
+  }
+
+  /* ------------------------------------------------------------------ */
+  /* אירועים                                                            */
+  /* ------------------------------------------------------------------ */
+
+  function bind() {
+    $('#btn-home').addEventListener('click', goHome);
+    $('#btn-back').addEventListener('click', goHome);
+    document.querySelectorAll('.tabs button').forEach((b) => {
+      b.addEventListener('click', () => { if (app.axisId) setMode(b.dataset.mode); });
+    });
+    $('#c-play').addEventListener('click', () => app.sim && app.sim.toggle());
+    $('#c-restart').addEventListener('click', () => app.sim && app.sim.restart());
+    $('#c-prev').addEventListener('click', () => app.sim && app.sim.prev());
+    $('#c-next').addEventListener('click', () => app.sim && app.sim.next());
+    $('#c-speed').addEventListener('change', (e) => app.sim && app.sim.setSpeed(parseFloat(e.target.value)));
+    document.addEventListener('keydown', (e) => {
+      if (e.code === 'Space' && app.sim && !/^(BUTTON|SELECT|INPUT|TEXTAREA)$/.test(document.activeElement.tagName)) {
+        e.preventDefault();
+        app.sim.toggle();
+      }
+    });
+  }
+
+  function init() {
+    renderHome();
+    bind();
+    const m = location.hash.match(/^#([\w-]+)\/(learn|diag)$/);
+    if (m && E.getAxis(m[1])) openAxis(m[1], m[2]);
+    else showScreen('home');
+  }
+
+  window.ENDO_APP = app; // לצורכי בדיקות ודיבוג
+  init();
+})();
+
+</script>
+</body>
+</html>

@@ -1,0 +1,46 @@
+// בדיקה אוטומטית: בכל מצב במעבדת הסוכר כיוון השינוי נכון פיזיולוגית. שימוש: node tools/test_sugar.mjs
+import fs from 'node:fs'; import path from 'node:path'; import { fileURLToPath } from 'node:url';
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const code = fs.readFileSync(path.join(root, 'src/sugarmodel.js'), 'utf8').replace("'use strict';", '');
+const { sugarRun, sugarStats, SUGAR_STATES } = new Function('const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));' + code + ';return {sugarRun,sugarStats,SUGAR_STATES};')();
+const S = o => sugarStats(sugarRun(o));
+const meal = {}; for (const k of Object.keys(SUGAR_STATES)) meal[k] = S({ state: k, meal: 2 });
+console.log('אחרי ארוחה:'); console.table(Object.fromEntries(Object.entries(meal).map(([k, v]) => [k, Object.fromEntries(Object.entries(v).map(([a, b]) => [a, Math.round(b * 10) / 10]))])));
+let fail = 0, pass = 0;
+const T = (name, cond) => { if (cond) pass++; else { fail++; console.log('✗', name); } };
+const n = meal.normal;
+T('בריא: צום 75-99', n.start >= 75 && n.start <= 99);
+T('בריא: שיא 115-175', n.peak >= 115 && n.peak <= 175);
+T('בריא: שעתיים מתחת 140', n.h2 < 140);
+T('בריא: בלי היפוגליקמיה', n.min >= 62);
+T('בריא: בלי קטונים', n.ket < 0.7);
+T('טרום: צום 100-125', meal.pre.start >= 100 && meal.pre.start <= 125);
+T('טרום: שעתיים 140-199', meal.pre.h2 >= 140 && meal.pre.h2 <= 199);
+T('סוג 2 מוקדם: צום 126-165', meal.t2e.start >= 126 && meal.t2e.start <= 165);
+T('סוג 2 מוקדם: שעתיים 200+', meal.t2e.h2 >= 200);
+T('סוג 2 מוקדם: אינסולין גבוה מבריא בצום', meal.t2e.insStart > n.insStart * 1.8);
+T('סוג 2 מוקדם: אינסולין שיא גבוה מבריא', meal.t2e.insPeak > n.insPeak);
+T('סוג 2 מתקדם: סוכר גבוה ממוקדם', meal.t2l.start > meal.t2e.start && meal.t2l.h2 > meal.t2e.h2);
+T('סוג 2 מתקדם: אינסולין נמוך ממוקדם', meal.t2l.insPeak < meal.t2e.insPeak * 0.6);
+T('סוג 2: בלי קטונים משמעותיים', meal.t2e.ket < 0.8 && meal.t2l.ket < 1);
+T('סוג 1: צום מעל 250', meal.t1.start > 250);
+T('סוג 1: אינסולין כמעט אפס', meal.t1.insPeak < 2);
+T('סוג 1: קטונים גבוהים', meal.t1.ket > 2);
+T('סוג 1: סוכר בשתן', meal.t1.h2 > 180);
+T('היריון: צום 95-125', meal.gdm.start >= 95 && meal.gdm.start <= 125);
+T('היריון: שעתיים 153-199', meal.gdm.h2 >= 153 && meal.gdm.h2 <= 199);
+T('היריון: אינסולין גבוה מבריא', meal.gdm.insStart > n.insStart);
+const hypo = S({ state: 'normal', insulin: 3, insulinAt: 0 }); T('עודף אינסולין בלי אוכל: היפוגליקמיה', hypo.min < 55);
+const ex = S({ state: 'normal', exercise: 4 }); T('מאמץ בריא: בלי היפוגליקמיה', ex.min >= 62);
+const t1ins = S({ state: 'normal', meal: 2 });
+const t1b = S({ state: 't1', meal: 2, insulin: 2, insulinAt: 0, insulinBasal: 9 }); T('סוג 1 עם אינסולין: סוכר נמוך משמעותית', t1b.h2 < meal.t1.h2 - 90); T('סוג 1 עם אינסולין: קטונים יורדים', sugarRun({ state: 't1', meal: 2, insulin: 2, insulinBasal: 9 }).at(-1).ket < 1);
+const t1x = S({ state: 't1', insulinBasal: 9, noWarm: false, insulin: 3, exercise: 6, g0: 120 }); T('אינסולין ועוד מאמץ בלי אוכל: היפוגליקמיה', t1x.min < 60);
+for (const k of ['t2e', 't2l']) {
+  const m = S({ state: k, meal: 2, metformin: true }); T(k + ' מטפורמין מוריד צום', m.start < meal[k].start - 4);
+  const a = S({ state: k, meal: 2, active: true }); T(k + ' פעילות קבועה מורידה שעתיים', a.h2 < meal[k].h2 - 8);
+  const d = S({ state: k, meal: 2, lowCarb: true }); T(k + ' פחות פחמימות: שיא נמוך', d.peak < meal[k].peak - 15);
+}
+const exT2 = sugarRun({ state: 't2e', meal: 2, exercise: 10 }), noEx = sugarRun({ state: 't2e', meal: 2 }); T('מאמץ אחרי ארוחה מוריד סוכר', exT2[22].G < noEx[22].G - 10);
+const st = S({ state: 'normal', stress: 2 }); T('דחק מעלה סוכר', st.peak > n.start + 12);
+const fast = sugarRun({ state: 'normal', steps: 72 }); T('צום: גליקוגן יורד', fast.at(-1).glyc < fast[0].glyc); T('צום: סוכר נשאר בטווח', Math.min(...fast.map(p => p.G)) >= 70);
+console.log(`${pass} עברו, ${fail} נכשלו`); process.exit(fail ? 1 : 0);

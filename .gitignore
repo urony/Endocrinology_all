@@ -1,0 +1,4 @@
+dist/
+site/
+node_modules/
+.claude/
