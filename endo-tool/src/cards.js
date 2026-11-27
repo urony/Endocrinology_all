@@ -188,9 +188,23 @@ const CARDS = {
     prev: 'אותן הפעולות שמטפלות בה גם מונעות את המעבר לסוכרת.',
   },
 };
+/* צילומים קליניים מספר המגמה. מוצגים רק אם קיימים בבנייה (art_book/) */
+const CARD_PHOTOS = {
+  giant: [['ph_gigant', 'ענקות: הבדל גובה בולט, וכפות ידיים ורגליים גדולות'], ['find_acro', 'אקרומגליה: תווי פנים שהתעבו'], ['ph_xray', 'לוחית גדילה פתוחה (open) מול סגורה (closed). היא קובעת אם תופיע ענקות או אקרומגליה']],
+  graves: [['find_exoph', 'בלט עין (Exophthalmos)'], ['find_goiter', 'זפק (Goiter). זפק יכול להופיע גם בתת-פעילות']],
+  cretin: [['ph_cretin', 'תת-פעילות מולדת: לפני הטיפול (A) ואחריו (B)']],
+  cushing: [['find_moon', 'פני ירח (Moon face) ודבשת בעורף (Buffalo hump)']],
+  addison: [['find_pigment', 'היפרפיגמנטציה בחניכיים']],
+  t1d: [['ph_retina', 'רשתית תקינה מול רטינופתיה סוכרתית']],
+  t2d: [['ph_retina', 'רשתית תקינה מול רטינופתיה סוכרתית']],
+};
+function cardPhotos(k) {
+  const list = (CARD_PHOTOS[k] || []).filter(([a]) => ART[a]);
+  return list.length ? `<details open><summary>📷 כך זה נראה</summary>${list.map(([a, t]) => `<figure style="margin:8px 0"><img class="zoomable" src="${ART[a]}" alt="${t}" loading="lazy" style="display:block;max-width:100%;max-height:300px;margin:0 auto;border-radius:10px"><figcaption class="small muted" style="text-align:center">${t}</figcaption></figure>`).join('')}</details>` : '';
+}
 function cardHTML(k) {
   const c = CARDS[k];
-  return `<div class="dcard"><h2 style="margin:0">${c.n}</h2><div class="muted small" dir="ltr" style="text-align:end">${c.en}</div>${CARD_FIELDS.filter(([f]) => c[f]).map(([f, t], i) => `<details ${i < 1 ? 'open' : ''}><summary>${t}</summary><div>${Array.isArray(c[f]) ? `<ul>${c[f].map(x => `<li>${x}</li>`).join('')}</ul>` : c[f]}</div></details>`).join('')}</div>`;
+  return `<div class="dcard"><h2 style="margin:0">${c.n}</h2><div class="muted small" dir="ltr" style="text-align:end">${c.en}</div>${cardPhotos(k)}${CARD_FIELDS.filter(([f]) => c[f]).map(([f, t], i) => `<details ${i < 1 ? 'open' : ''}><summary>${t}</summary><div>${Array.isArray(c[f]) ? `<ul>${c[f].map(x => `<li>${x}</li>`).join('')}</ul>` : c[f]}</div></details>`).join('')}</div>`;
 }
 function openCard(k) {
   const m = modal(`${cardHTML(k)}<div class="row" style="margin-top:10px"><button class="btn grow" id="cdall">פתיחת כל הסעיפים</button><button class="btn primary grow" id="cdx">סגירה</button></div>`);

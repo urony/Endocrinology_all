@@ -1,6 +1,7 @@
 'use strict';
 /* ===== מעבדת הסוכר: חוקרים, מנבאים, משווים, "מי המטופל" ===== */
-const SL_STATES = ['normal', 'pre', 't1', 't2e', 't2l', 'gdm'];
+const SL_STATES = ['normal', 'pre', 't1', 't2e', 't2l', 'gdm', 'hypo'];
+const SL_PCT = [0, 10, 25, 50, 75, 100, 125, 150];
 const slName = k => SUGAR_STATES[k].n;
 const slTime = t => `${Math.floor(t * 5 / 60)}:${String(t * 5 % 60).padStart(2, '0')}`;
 
@@ -38,14 +39,16 @@ function slOrgans(p, opts) {
 /* ---- 1. חקירה חופשית ---- */
 function sugarExplore(root, spec) {
   const host = cardIn(root);
-  const st = { state: 'normal', event: 'meal', exercise: false, stress: false, insulin: 0, metformin: false, active: false, lowCarb: false };
+  const st = { state: 'normal', event: 'meal', exercise: false, stress: false, insulin: 0, metformin: false, active: false, lowCarb: false, beta: 100, sens: 100 };
   const seen = new Set(); let run = null, upto = 72, timer = null, prev = null;
-  const opts = () => ({ state: st.state, meal: st.event === 'meal' ? 3 : null, exercise: st.exercise ? 12 : null, stress: st.stress ? 6 : null, insulin: st.insulin, insulinAt: 0, insulinBasal: st.state === 't1' && st.insulin ? 9 : 0, metformin: st.metformin, active: st.active, lowCarb: st.lowCarb });
-  const marks = () => [st.event === 'meal' ? { at: 3, t: '🍽️' } : null, st.exercise ? { at: 12, t: '🏃' } : null, st.stress ? { at: 6, t: '😰' } : null, st.insulin ? { at: 0, t: '💉' } : null].filter(Boolean);
+  const opts = () => ({ state: st.state, meal: st.event === 'meal' ? 3 : null, exercise: st.exercise ? 12 : null, stress: st.stress ? 6 : null, insulin: st.insulin, insulinAt: 0, insulinBasal: st.state === 't1' && st.insulin ? 9 : 0, metformin: st.metformin, active: st.active, lowCarb: st.lowCarb, betaMul: st.beta / 100, sensMul: st.sens / 100 });
+  const marks = () => [st.event === 'meal' ? { at: 3, t: '🍽️' } : null, st.exercise ? { at: 12, t: '🏃' } : null, st.stress ? { at: 6, t: '😰' } : null, st.insulin || st.state === 'hypo' ? { at: 0, t: '💉' } : null].filter(Boolean);
   const tgl = (k, n) => `<button type="button" class="chipx ${st[k] ? 'pick' : ''}" data-tg="${k}" aria-pressed="${st[k]}">${n}</button>`;
   function draw() {
     host.innerHTML = `<p class="instr">בונים ניסוי: בוחרים אדם, אירוע וטיפול, ומריצים 6 שעות. אחר כך גוררים את סרגל הזמן ורואים מה עושה כל איבר.</p>
       <div class="ctlrow"><span class="small muted">מי האדם?</span><div class="chip-pool">${SL_STATES.map(k => `<button type="button" class="chipx ${st.state === k ? 'pick' : ''}" data-st="${k}">${slName(k)}</button>`).join('')}</div></div>
+      <div class="ctlrow"><span class="small muted">🔧 תקלות: מזיזים ביחס לאדם שנבחר (100% = בלי שינוי)</span>
+        ${[['beta', 'תפקוד תאי ביתא'], ['sens', 'רגישות התאים לאינסולין']].map(([k, n]) => `<div class="slider"><label><span>${n}: <b data-pct="${k}">${st[k]}%</b></span></label><input type="range" min="0" max="${SL_PCT.length - 1}" step="1" value="${SL_PCT.indexOf(st[k])}" data-fault="${k}" aria-label="${n}"></div>`).join('')}</div>
       <div class="ctlrow"><span class="small muted">מה קורה?</span><div class="seg"><button data-ev="meal" class="${st.event === 'meal' ? 'on' : ''}">🍽️ ארוחה</button><button data-ev="fast" class="${st.event === 'fast' ? 'on' : ''}">⏳ צום</button></div></div>
       <div class="chip-pool">${tgl('exercise', '🏃 מאמץ (אחרי שעה)')}${tgl('stress', '😰 מצב דחק')}${tgl('lowCarb', '🥗 פחות פחמימות')}${tgl('active', '🚴 פעילות קבועה')}${tgl('metformin', '💊 מטפורמין')}</div>
       <div class="ctlrow"><span class="small muted">💉 אינסולין מבחוץ ${st.state === 't1' ? '(בסוג 1 מוסיפים גם אינסולין בסיס)' : ''}</span><div class="seg">${['ללא', 'מעט', 'בינוני', 'הרבה'].map((n, i) => `<button data-in="${i}" class="${st.insulin === i ? 'on' : ''}">${n}</button>`).join('')}</div></div>
@@ -54,6 +57,7 @@ function sugarExplore(root, spec) {
       <p class="small muted">⚠️ מודל מפושט להמחשה. הערכים אינם נתונים של מטופל ואינם הנחיה לטיפול.</p>
       <div class="small muted">חקרתם ${seen.size} מצבים שונים${seen.size < 3 && !IS_TEACHER ? ' (לפחות 3 כדי להמשיך)' : ''}.</div>
       ${seen.size >= 3 || IS_TEACHER ? '<button class="btn block" data-go style="margin-top:8px">ממשיכים לאתגר הניבוי ←</button>' : ''}`;
+    $$('[data-fault]', host).forEach(r => r.oninput = () => { const k = r.dataset.fault; st[k] = SL_PCT[+r.value]; $(`[data-pct="${k}"]`, host).textContent = st[k] + '%'; });
     if (run) output();
   }
   function output() {
@@ -75,7 +79,7 @@ function sugarExplore(root, spec) {
     else if (tg) { st[tg.dataset.tg] = !st[tg.dataset.tg]; draw(); }
     else if (ins) { st.insulin = +ins.dataset.in; draw(); }
     else if (e.target.closest('[data-run]')) {
-      prev = run; run = sugarRun(opts()); seen.add(st.state + st.event + [st.exercise, st.stress, st.insulin, st.metformin, st.active, st.lowCarb].join());
+      prev = run; run = sugarRun(opts()); seen.add(st.state + st.event + [st.exercise, st.stress, st.insulin, st.metformin, st.active, st.lowCarb, st.beta, st.sens].join());
       upto = 0; draw(); clearInterval(timer);
       const reduce = matchMedia('(prefers-reduced-motion:reduce)').matches;
       if (reduce) { upto = 72; output(); }

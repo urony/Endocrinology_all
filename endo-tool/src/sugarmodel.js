@@ -8,10 +8,12 @@ const SUGAR_STATES = {
   t2e: { n: 'סוכרת סוג 2 בתחילתה', beta: 1.12, sensM: 0.03, sensL: 0.09, g0: 131 },
   t2l: { n: 'סוכרת סוג 2 מתקדמת', beta: 0.37, sensM: 0.03, sensL: 0.08, g0: 180 },
   gdm: { n: 'סוכרת היריון', beta: 1.95, sensM: 0.13, sensL: 0.21, g0: 102 },
+  hypo: { n: 'היפוגליקמיה מעודף אינסולין', beta: 1, sensM: 1, sensL: 1, g0: 90, ext: 3 },
   pre: { n: 'טרום-סוכרת', beta: 1.71, sensM: 0.18, sensL: 0.17, g0: 104 },
 };
 function sugarRun(o) {
-  const S = SUGAR_STATES[o.state || 'normal'], steps = o.steps || 72; // 6 שעות
+  const base = SUGAR_STATES[o.state || 'normal'], bm = o.betaMul != null ? o.betaMul : 1, sm = o.sensMul != null ? o.sensMul : 1;
+  const S = { ...base, beta: base.beta * bm, sensM: base.sensM * sm, sensL: base.sensL * sm }, steps = o.steps || 72; // 6 שעות
   let G = o.g0 != null ? o.g0 : S.g0, Ie = null, glyc = 60, ket = S.k0 || 0.1;
   const out = [];
   const secretion = g => S.beta * clamp(10 + 1.15 * (g - 90), 1.5, 82);
@@ -25,7 +27,8 @@ function sugarRun(o) {
     const ex = on && o.exercise != null && t >= o.exercise && t < o.exercise + 12;
     const stress = on && o.stress != null && t >= o.stress && t < o.stress + 24;
     let ext = 0;
-    if (o.insulin && on) { const at = o.insulinAt != null ? o.insulinAt : 0, m = t - at; if (m >= 0) ext = [0, 18, 45, 110][o.insulin] * (m / 12) * Math.exp(1 - m / 12); }
+    const dose = o.insulin || base.ext || 0;
+    if (dose && on) { const at = o.insulinAt != null ? o.insulinAt : 0, m = t - at; if (m >= 0) ext = [0, 18, 45, 110][dose] * (m / 12) * Math.exp(1 - m / 12); }
     if (o.insulinBasal) ext += o.insulinBasal;
     Ie += (secretion(G) - Ie) * 0.3;
     const I = Ie + ext;

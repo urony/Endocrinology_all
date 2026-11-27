@@ -43,4 +43,9 @@ for (const k of ['t2e', 't2l']) {
 const exT2 = sugarRun({ state: 't2e', meal: 2, exercise: 10 }), noEx = sugarRun({ state: 't2e', meal: 2 }); T('מאמץ אחרי ארוחה מוריד סוכר', exT2[22].G < noEx[22].G - 10);
 const st = S({ state: 'normal', stress: 2 }); T('דחק מעלה סוכר', st.peak > n.start + 12);
 const fast = sugarRun({ state: 'normal', steps: 72 }); T('צום: גליקוגן יורד', fast.at(-1).glyc < fast[0].glyc); T('צום: סוכר נשאר בטווח', Math.min(...fast.map(p => p.G)) >= 70);
+const hy = S({ state: 'hypo' }); T('מצב היפוגליקמיה מוכן: יורד מתחת ל-55 בלי אוכל', hy.min < 55);
+const noBeta = S({ state: 'normal', meal: 2, betaMul: 0 }); T('0% תאי ביתא: סוכר אחרי שעתיים מעל 200', noBeta.h2 > 200);
+const halfBeta = S({ state: 'normal', meal: 2, betaMul: 0.5 }); T('פחות תאי ביתא: סוכר גבוה יותר', halfBeta.h2 > n.h2);
+const resist = S({ state: 'normal', meal: 2, sensMul: 0.1 }); T('רגישות נמוכה: סוכר ואינסולין גבוהים יותר', resist.h2 > n.h2 + 20 && resist.insPeak > n.insPeak);
+const better = S({ state: 't2e', meal: 2, sensMul: 1.5 }); T('שיפור רגישות בסוג 2: סוכר נמוך יותר', better.h2 < meal.t2e.h2);
 console.log(`${pass} עברו, ${fail} נכשלו`); process.exit(fail ? 1 : 0);

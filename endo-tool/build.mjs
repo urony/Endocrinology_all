@@ -23,7 +23,8 @@ const SHARED_POST = ['teacher', 'main'];
 const src = n => `/* ---- ${n}.js ---- */\n` + read(`src/${n}.js`);
 const axis = 'const AXIS_LAB=' + JSON.stringify(read('embed/axis_sim.html')).split('</').join('<\\/') + ';\n';
 const css = read('src/styles.css') + '\n' + read('src/endo.css');
-const imgAll = folderToMap('assets'), artAll = folderToMap('art');
+// art_book: clinical photos from the track book (local only). Same file name replaces the illustration.
+const imgAll = folderToMap('assets'), artAll = { ...folderToMap('art'), ...(fs.existsSync(path.join(root, 'art_book')) ? folderToMap('art_book') : {}) };
 
 const jsFor = (parts, withAxis) => (withAxis ? axis : '') + [...SHARED_PRE, ...parts.flatMap(p => PART[p]), ...SHARED_POST].map(src).join('\n');
 
