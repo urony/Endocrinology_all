@@ -219,6 +219,9 @@ table.cmp thead th .small{font-size:.66rem}
 table.cmp tbody th{width:21%;font-size:.72rem}
 table.cmp td b{font-size:1rem}
 img.avatar{object-fit:cover;background:var(--primary-soft);border:2px solid var(--surface);box-shadow:var(--shadow-s)}
+/* case portraits: large, so the pathology is visible (a 62px circle hid it) */
+.patient-head:has(img.avatar){flex-wrap:wrap}
+.patient-head img.avatar{order:2;flex:0 0 100%;width:100%;height:auto;max-height:420px;object-fit:contain;border-radius:12px;border:0;background:transparent;box-shadow:none}
 /* תיקוני סבב 2 */
 svg.chart{direction:ltr}
 .learned{border-inline-start:6px solid var(--teal);margin-top:12px}
