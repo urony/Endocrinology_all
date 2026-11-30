@@ -22,18 +22,19 @@ const slGn = (runs, upto) => slChart('גלוקגון (יחסי)', runs.map((r, i
 function slOrgans(p, opts) {
   const lv = (v, a, b) => v < a ? 'l1' : v > b ? 'l3' : 'l2';
   const org = (ic, n, cls, txt) => `<div class="organ ${cls}"><span class="o-ic">${ic}</span><b>${n}</b><small>${txt}</small></div>`;
-  const insTxt = p.Ie < 2 ? 'תאי ביתא לא מפרישים' : p.Ie > 40 ? 'מפריש הרבה אינסולין' : p.Ie > 14 ? 'מפריש אינסולין' : p.G < 80 ? 'מפריש בעיקר גלוקגון' : 'הפרשת בסיס';
+  const insTxt = p.Ie < 2 ? 'תאי בטא לא מפרישים' : p.Ie > 40 ? 'מפריש הרבה אינסולין' : p.Ie > 14 ? 'מפריש אינסולין' : p.G < 80 ? 'מפריש בעיקר גלוקגון' : 'הפרשת בסיס';
   const liver = (p.store ? 'בונה גליקוגן' : p.release ? 'מפרק גליקוגן' : 'מאזן') + (p.hgp > 2.1 ? ', ומייצר הרבה גלוקוז (גלוקוניאוגנזה)' : '');
   return `<div class="organs">
     ${org('🫀', 'לבלב', lv(p.Ie, 8, 25), insTxt)}
     ${org('🟤', 'כבד', p.hgp > 2.4 ? 'warn' : '', `${liver}<span class="glyc"><i style="width:${p.glyc}%"></i></span><em>מאגר גליקוגן</em>`)}
     ${org('💪', 'שריר', p.muscle < .6 ? 'l1' : p.muscle > 2.2 ? 'l3' : 'l2', p.ex ? 'במאמץ: קולט גלוקוז גם בלי להסתמך על אינסולין' : p.muscle < .6 ? 'כמעט לא קולט גלוקוז' : p.muscle > 2.2 ? 'קולט הרבה גלוקוז' : 'קליטה מתונה')}
     ${org('🟡', 'רקמת שומן', p.ket > .8 ? 'warn' : '', p.ket > .8 ? 'מפרקת שומן, והכבד מייצר גופי קטו' : p.I > 20 ? 'אוגרת שומן' : 'פירוק מתון')}
-    ${org('🧠', 'מוח', p.G < 60 ? 'danger' : '', p.G < 60 ? '⚠️ חסר דלק: בלבול וסכנה' : 'קולט גלוקוז בלי אינסולין')}
+    ${org('🧠', 'מוח', p.G < 54 ? 'danger' : p.G < 70 ? 'warn' : '', p.G < 54 ? '⚠️ חסר דלק: בלבול וסכנה' : p.G < 70 ? 'אספקת הדלק בירידה' : 'קולט גלוקוז בלי אינסולין')}
     ${org('🫘', 'כליה', p.renal > 0 ? 'warn' : '', p.renal > 0 ? 'מעבר לסף: גלוקוז בשתן, ואיתו מים' : 'כל הגלוקוז נספג בחזרה')}
   </div>
-  <div class="slvals"><span>🩸 <b>${Math.round(p.G)}</b></span><span>אינסולין <b>${Math.round(p.I)}</b></span><span>גלוקגון <b>${p.gn.toFixed(1)}</b></span><span>קטונים <b class="${p.ket > 1.5 ? 'H' : ''}">${p.ket < .5 ? 'אין' : p.ket < 1.5 ? 'מעט' : p.ket < 3.5 ? 'הרבה' : 'מאוד הרבה'}</b></span></div>
-  ${p.G < 60 ? '<div class="explain bad">🚨 היפוגליקמיה. המוח תלוי בגלוקוז.</div>' : p.G > 250 && p.ket > 2.5 ? '<div class="explain bad">🚨 סוכר גבוה עם הרבה קטונים: סכנה לקטואצידוזיס.</div>' : ''}`;
+  <div class="slvals"><span>🩸 <b>${Math.round(p.G)}</b></span><span>אינסולין <b>${Math.round(p.I)}</b></span><span>גלוקגון <b>${p.gn.toFixed(1)}</b></span><span>קטונים <b class="${p.ket > 1.5 ? 'H' : ''}">${p.ket < .5 ? 'אין' : p.ket < 1.5 ? 'מעט' : p.ket < 3.5 ? 'הרבה' : 'כמות גדולה מאוד'}</b></span></div>
+  <p class="small muted center">🩸 גלוקוז בדם במ"ג/ד"ל. נורמה בצום: 70–99. שעתיים אחרי העמסה: מתחת ל-140.</p>
+  ${p.G < 54 ? '<div class="explain bad">🚨 היפוגליקמיה משמעותית (מתחת ל-54). המוח תלוי בגלוקוז.</div>' : p.G < 70 ? '<div class="explain bad">⚠️ היפוגליקמיה (מתחת ל-70). אצל מי שמטופל בסוכרת זה מחייב טיפול.</div>' : p.G > 250 && p.ket > 2.5 ? '<div class="explain bad">🚨 סוכר גבוה עם הרבה קטונים: סכנה לקטואצידוזיס.</div>' : ''}`;
 }
 
 /* ---- 1. חקירה חופשית ---- */
@@ -48,7 +49,7 @@ function sugarExplore(root, spec) {
     host.innerHTML = `<p class="instr">בונים ניסוי: בוחרים אדם, אירוע וטיפול, ומריצים 6 שעות. אחר כך גוררים את סרגל הזמן ורואים מה עושה כל איבר.</p>
       <div class="ctlrow"><span class="small muted">מי האדם?</span><div class="chip-pool">${SL_STATES.map(k => `<button type="button" class="chipx ${st.state === k ? 'pick' : ''}" data-st="${k}">${slName(k)}</button>`).join('')}</div></div>
       <div class="ctlrow"><span class="small muted">🔧 תקלות: מזיזים ביחס לאדם שנבחר (100% = בלי שינוי)</span>
-        ${[['beta', 'תפקוד תאי ביתא'], ['sens', 'רגישות התאים לאינסולין']].map(([k, n]) => `<div class="slider"><label><span>${n}: <b data-pct="${k}">${st[k]}%</b></span></label><input type="range" min="0" max="${SL_PCT.length - 1}" step="1" value="${SL_PCT.indexOf(st[k])}" data-fault="${k}" aria-label="${n}"></div>`).join('')}</div>
+        ${[['beta', 'תפקוד תאי בטא'], ['sens', 'רגישות התאים לאינסולין']].map(([k, n]) => `<div class="slider"><label><span>${n}: <b data-pct="${k}">${st[k]}%</b></span></label><input type="range" min="0" max="${SL_PCT.length - 1}" step="1" value="${SL_PCT.indexOf(st[k])}" data-fault="${k}" aria-label="${n}"></div>`).join('')}</div>
       <div class="ctlrow"><span class="small muted">מה קורה?</span><div class="seg"><button data-ev="meal" class="${st.event === 'meal' ? 'on' : ''}">🍽️ ארוחה</button><button data-ev="fast" class="${st.event === 'fast' ? 'on' : ''}">⏳ צום</button></div></div>
       <div class="chip-pool">${tgl('exercise', '🏃 מאמץ (אחרי שעה)')}${tgl('stress', '😰 מצב דחק')}${tgl('lowCarb', '🥗 פחות פחמימות')}${tgl('active', '🚴 פעילות קבועה')}${tgl('metformin', '💊 מטפורמין')}</div>
       <div class="ctlrow"><span class="small muted">💉 אינסולין מבחוץ ${st.state === 't1' ? '(בסוג 1 מוסיפים גם אינסולין בסיס)' : ''}</span><div class="seg">${['ללא', 'מעט', 'בינוני', 'הרבה'].map((n, i) => `<button data-in="${i}" class="${st.insulin === i ? 'on' : ''}">${n}</button>`).join('')}</div></div>
@@ -93,7 +94,7 @@ ACT_KEYS.sugarExplore = () => '<p class="small"><b>חקירה חופשית:</b> 
 
 /* ---- 2. מנבאים ואז מריצים ---- */
 const SL_PRED = [
-  { q: 'אדם עם <b>סוכרת סוג 1 ללא טיפול</b> אוכל ארוחה. מה צפוי בהשוואה לאדם בריא?', a: { state: 't1', meal: 3 }, b: { state: 'normal', meal: 3 }, ans: { G: 1, I: -1, gn: 1 }, why: 'אין אינסולין, ולכן הגלוקוז לא נכנס לתאים. בלי אינסולין גם הגלוקגון לא מדוכא, והכבד ממשיך לשחרר גלוקוז.' },
+  { q: 'אדם עם <b>סוכרת סוג 1 ללא טיפול</b> אוכל ארוחה. מה צפוי בהשוואה לאדם בריא?', a: { state: 't1', meal: 3 }, b: { state: 'normal', meal: 3 }, ans: { G: 1, I: -1, gn: 1 }, why: 'אין אינסולין, ולכן קליטת הגלוקוז בשריר ובשומן פוחתת מאוד. בלי אינסולין גם הגלוקגון לא מדוכא, והכבד ממשיך לשחרר גלוקוז.' },
   { q: 'אדם עם <b>סוכרת סוג 2 בתחילתה</b> אוכל את אותה ארוחה. בהשוואה לאדם בריא:', a: { state: 't2e', meal: 3 }, b: { state: 'normal', meal: 3 }, ans: { G: 1, I: 1 }, why: 'יש הרבה אינסולין, אבל התאים מגיבים מעט (תנגודת). לכן גם אינסולין גבוה וגם סוכר גבוה.' },
   { q: 'אדם בריא <b>מקבל מנת אינסולין גדולה ולא אוכל</b>. בהשוואה לצום רגיל:', a: { state: 'normal', insulin: 3 }, b: { state: 'normal' }, ans: { G: -1, I: 1, gn: 1 }, why: 'האינסולין מכניס גלוקוז לתאים ומעכב את הכבד, והסוכר יורד. הגוף מנסה להתגונן בגלוקגון.' },
   { q: 'אדם בריא נמצא ב<b>דחק חריף</b> בזמן צום. בהשוואה לצום רגוע:', a: { state: 'normal', stress: 2 }, b: { state: 'normal' }, ans: { G: 1, I: 1 }, why: 'אדרנלין וקורטיזול מגבירים שחרור וייצור של גלוקוז ומפחיתים רגישות. הלבלב הבריא מגיב ביותר אינסולין, ולכן העלייה מוגבלת.' },
@@ -133,11 +134,11 @@ function sugarCompare(root, spec) {
       <table class="cmp small"><thead><tr><th></th><th>${slName(a)}</th><th>${slName(b)}</th></tr></thead><tbody>${[['סוכר בצום', 'start'], ['סוכר אחרי שעתיים', 'h2'], ['שיא אינסולין (יחסי)', 'insPeak']].map(([n, k]) => `<tr><th>${n}</th><td>${Math.round(sa[k])}</td><td>${Math.round(sb[k])}</td></tr>`).join('')}<tr><th>קטונים</th><td>${sa.ket > 1.5 ? 'הרבה' : 'אין'}</td><td>${sb.ket > 1.5 ? 'הרבה' : 'אין'}</td></tr></tbody></table>
       <div class="q2" style="margin-top:12px"></div>`;
     $$('[data-sel]', host).forEach(s => s.onchange = () => { if (s.dataset.sel === 'a') a = s.value; else b = s.value; draw(); });
-    mcq($('.q2', host), { q: 'השוו בין סוכרת סוג 2 בתחילתה לסוג 2 מתקדמת. מה השתנה?', tag: 'dm', options: [opt('תאי ביתא נשחקו: פחות אינסולין, ולכן סוכר גבוה עוד יותר. זה עדיין סוג 2', true, 'התנגודת נשארה, ונוסף לה חסר יחסי.'), opt('המחלה הפכה לסוכרת סוג 1', false, 'סוג 1 נגרם מהרס אוטואימוני. כאן זה תהליך אחר.'), opt('התנגודת נעלמה והאינסולין עלה', false, 'בגרף האינסולין דווקא נמוך יותר.')], onDone: ok => goBtn($('.q2', host), 'המשך ←', () => spec.onDone(ok ? 100 : 40)) });
+    mcq($('.q2', host), { q: 'השוו בין סוכרת סוג 2 בתחילתה לסוג 2 מתקדמת. מה השתנה?', tag: 'dm', options: [opt('תאי בטא נשחקו: פחות אינסולין, ולכן סוכר גבוה עוד יותר. זה עדיין סוג 2', true, 'התנגודת נשארה, ונוסף לה חסר יחסי.'), opt('המחלה הפכה לסוכרת סוג 1', false, 'סוג 1 נגרם מהרס אוטואימוני. כאן זה תהליך אחר.'), opt('התנגודת נעלמה והאינסולין עלה', false, 'בגרף האינסולין דווקא נמוך יותר.')], onDone: ok => goBtn($('.q2', host), 'המשך ←', () => spec.onDone(ok ? 100 : 40)) });
   }
   draw();
 }
-ACT_KEYS.sugarCompare = () => '<p class="small"><b>השוואה:</b> בסוג 2 מתקדמת תאי ביתא נשחקים, ועדיין זו סוכרת סוג 2.</p>';
+ACT_KEYS.sugarCompare = () => '<p class="small"><b>השוואה:</b> בסוג 2 מתקדמת תאי בטא נשחקים, ועדיין זו סוכרת סוג 2.</p>';
 
 /* ---- 4. מי המטופל? ---- */
 const SL_WHO = {

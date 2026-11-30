@@ -33,7 +33,7 @@ const LABEL_SETS = {
     { x: 49, y: 39, l: 'גוף הלבלב', e: 'Body of pancreas', ha: ['גוף'], ea: ['body'], d: 'מאחורי הקיבה.' },
     { x: 86, y: 23, l: 'זנב הלבלב', e: 'Tail of pancreas', ha: ['זנב'], ea: ['tail'], d: 'מגיע לכיוון הטחול.' },
     { x: 12, y: 62, l: 'תריסריון', e: 'Duodenum', d: 'אליו מגיעים אנזימי העיכול דרך צינור הלבלב.' },
-    { x: 82, y: 81, l: 'אי לנגרהנס', e: 'Islet of Langerhans', ha: ['איי לנגרהנס', 'אי של לנגרהנס'], ea: ['islet', 'islets of langerhans'], d: 'קבוצת התאים האנדוקריניים: אלפא, ביתא ודלתא.' },
+    { x: 82, y: 81, l: 'אי לנגרהנס', e: 'Islet of Langerhans', ha: ['איי לנגרהנס', 'אי של לנגרהנס'], ea: ['islet', 'islets of langerhans'], d: 'קבוצת התאים האנדוקריניים: אלפא, בטא ודלתא.' },
   ] },
 };
 function labelStage(box, key, done) {

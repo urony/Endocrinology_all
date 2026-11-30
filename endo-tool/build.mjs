@@ -24,7 +24,9 @@ const src = n => `/* ---- ${n}.js ---- */\n` + read(`src/${n}.js`);
 const axis = 'const AXIS_LAB=' + JSON.stringify(read('embed/axis_sim.html')).split('</').join('<\\/') + ';\n';
 const css = read('src/styles.css') + '\n' + read('src/endo.css');
 // art_book: clinical photos from the track book (local only). Same file name replaces the illustration.
-const imgAll = folderToMap('assets'), artAll = { ...folderToMap('art'), ...(fs.existsSync(path.join(root, 'art_book')) ? folderToMap('art_book') : {}) };
+const imgAll = folderToMap('assets'), artOwn = folderToMap('art'), artAll = { ...artOwn, ...(fs.existsSync(path.join(root, 'art_book')) ? folderToMap('art_book') : {}) };
+// ill_*: the original illustration, for patients whose sex does not match the book photo of the same finding
+for (const k of ['moon', 'goiter', 'pigment']) artAll['ill_' + k] = artOwn['find_' + k];
 
 const jsFor = (parts, withAxis) => (withAxis ? axis : '') + [...SHARED_PRE, ...parts.flatMap(p => PART[p]), ...SHARED_POST].map(src).join('\n');
 
@@ -76,7 +78,7 @@ fs.writeFileSync(path.join(dist, 'teacher.html'), teacherFull);
 const partCode = p => (p === 'a' ? PART.a : p === 'b' ? PART.b : PART.c).map(n => read(`src/${n}.js`)).join('\n');
 const sharedTxt = ['core', 'extras', 'cards'].map(n => read(`src/${n}.js`)).join('\n');
 function pickMap(map, p, extra) { const txt = sharedTxt + partCode(p), out = {}; for (const k of Object.keys(map)) if (txt.includes(`'${k}'`) || extra(k)) out[k] = map[k]; return out; }
-const artExtra = p => k => /^(mascot_|hero_bg|expert_|badge_)/.test(k) || (p === 'c' && /^(patient_|find_)/.test(k));
+const artExtra = p => k => /^(mascot_|hero_bg|expert_|badge_)/.test(k) || (p === 'c' && /^(patient_|find_|ill_)/.test(k));
 const ids = {};
 for (const p of ['a', 'b', 'c']) {
   const code = partCode(p); ids[p] = [];
