@@ -132,7 +132,7 @@ const SHIFTS = {
 Object.values(SHIFTS).forEach(S => registerGame({
   id: S.id, part: 'C', icon: S.icon, title: S.title, desc: S.desc, teacherOnly: !!S.teacherOnly,
   learned: ['אנמנזה, בדיקה גופנית ובדיקות יחד, ולא מדד אחד.', 'במצב חירום אנדוקריני מטפלים מיד, ולא מחכים לאישור המעבדה.', 'לברר תרופות: מה נוטלים, מה הפסיקו, ומה שינו.', 'הסיבה קובעת את הטיפול.'],
-  teacherNote: S.nocc ? 'בלי תלונה מרכזית: מוצגים רק גיל ומין. התלונה מתגלה בשאלה הראשונה באנמנזה, ואי אפשר לאבחן לפני שפותחים אותה. ניקוד: אבחנה 50, סיבה 20, טיפול 30.' : 'לכל מטופל אנמנזה, בדיקה גופנית, בדיקות, אבחנה, סיבה וטיפול. ניקוד: אבחנה 50, סיבה 20, טיפול 30. הערכים והטיפולים מוצגים ברמה לימודית ואינם הנחיה קלינית. המטופלים שטופלו נשמרים במכשיר.',
+  teacherNote: S.nocc ? 'בלי תלונה מרכזית: מוצגים רק גיל ומין. התלונה מתגלה רק בהקלטת האנמנזה, ואי אפשר לאבחן לפני שפותחים אותה. ניקוד: אבחנה 50, סיבה 20, טיפול 30.' : 'לכל מטופל אנמנזה, בדיקה גופנית, בדיקות, אבחנה, סיבה וטיפול. ניקוד: אבחנה 50, סיבה 20, טיפול 30. הערכים והטיפולים מוצגים ברמה לימודית ואינם הנחיה קלינית. המטופלים שטופלו נשמרים במכשיר.',
   mount(root, ctx) { runShift(root, ctx, S.ids, S.t0, { nocc: !!S.nocc }); },
 }));
 
@@ -141,6 +141,22 @@ function seenSave(key, list, results) { try { localStorage.setItem(key, JSON.str
 function seenClear(key) { try { localStorage.removeItem(key); } catch (e) { } }
 const caseAvatar = c => ART['patient_' + c.id] ? `<img class="avatar" src="${ART['patient_' + c.id]}" alt="${c.name}" title="לחצו להגדלה">` : `<div class="avatar">${c.emoji}</div>`;
 const caseExamFig = c => c.examArt && ART[c.examArt] ? `<figure style="margin:0 0 12px"><img class="zoomable" src="${ART[c.examArt]}" alt="ממצאי הבדיקה הגופנית" style="width:100%;max-width:420px;border-radius:14px"><figcaption class="small muted" style="margin-top:6px">${EXAMCAP[c.id] || ''} (איור להמחשה)</figcaption></figure>` : '';
+
+/* תמליל ההקלטות (audio/hist_<id>.mp3). שינוי כאן מחייב יצירה מחדש של ההקלטה. שורה עם דובר: [דובר, טקסט] */
+const HIST_TALK = {
+  c1: [['', 'יש לי דפיקות לב כבר כמה שבועות, וירדתי במשקל בלי לנסות. חם לי כל הזמן, אני מזיעה, והידיים רועדות. אוכלת המון, וירדתי שישה קילו. כמעט לא ישנה. עצבנית בלי סיבה. לאמא שלי יש מחלה אוטואימונית.']],
+  c2: [['', 'אני עייפה כל כך, שאני נרדמת באמצע היום, וקר לי תמיד. זה נמשך כבר כמה חודשים, ומחמיר לאט. עליתי שבעה קילו, ויש לי עצירות, אף שאני אוכלת פחות. אני שוכחת דברים, ואין לי חשק לכלום. תרופות? רק משהו ללחץ דם.']],
+  c3: [['', 'יש לי פצע בכף הרגל, שלא מחלים כבר חודש. ואני קם בלילה להשתין, וצמא יותר. וגם הראייה קצת מטושטשת. האמת, לא הרגשתי את הפצע כשהוא נוצר. אשתי ראתה. העבודה שלי בישיבה. עליתי הרבה בשנים האחרונות. לאבא שלי ולאחות שלי יש סוכרת.']],
+  c4: [['', 'אני מתקשה לקום מהכיסא, ומקבל שטפי דם מכל מכה קטנה. זה התחיל בחצי השנה האחרונה. גם הפנים התעגלו, והבטן גדלה. יש לי אסתמה קשה ודלקת מפרקים. כבר שבעה חודשים אני על כדורי פרדניזון, במינון גבוה. לא ירדתי במינון. ואמרו לי שהסוכר עלה, וחטפתי שני זיהומים.']],
+  c5: [['', 'יש לי כאב חזק בצד הגב, שבא בגלים. כבר הייתה לי אבן, לפני שנה. בחודשים האחרונים אני עייפה, מצוברחת, ויש לי עצירות. אני שותה ומשתינה הרבה. וכואבות לי העצמות. שברתי את פרק היד מנפילה קטנה.']],
+  c6: [['', 'התעלפתי... יש לי כאבי בטן והקאות, ואני חלשה מאוד. יש לי שפעת קשה מאז יום ראשון. יש לי אדיסון. אני לוקחת כדורים. לקחתי את המינון הרגיל... ואתמול הקאתי אותם. לא ידעתי שצריך להעלות מינון.']],
+  c7: [['מוחמד', 'יש לי חום גבוה... והלב דופק כאילו הוא יוצא מהחזה!'], ['אשתו', 'אני אשתו. לפני יומיים הוא עבר טיפול שיניים עם זיהום, ומאז הוא החמיר. יש לו גרייבס. הוא הפסיק את הכדורים לפני חודש. הוא מבולבל ואגרסיבי, זה לא הוא. ומהבוקר יש לו הקאות ושלשול.']],
+  c8: [['תומר', 'כואבת לי הבטן... הקאתי... ואין לי כוח לעמוד.'], ['אמא', 'בשבועות האחרונים הוא שותה בלי סוף, והולך לשירותים כל שעה, אפילו בלילה. הוא ירד חמישה קילו, אף שאכל המון. חוץ מזה הוא בריא. אין תרופות.'], ['אבא', 'והיום היו לו הקאות וכאב בטן, והוא ישנוני.']],
+  c9: [['רועי', 'החברים אומרים... שפתאום התחלתי... לדבר שטויות... ולהזיע.'], ['חבר', 'אני חבר שלו. הוא שיחק כדורסל שעתיים. הוא דילג על ארוחת צהריים, כי איחר. יש לו סוכרת. הוא מזריק אינסולין, וראיתי שהוא הזריק לפני המשחק. זה התחיל בתוך כמה דקות: רעד, זיעה ובלבול.']],
+  c10: [['', 'הידיים שלי מתכווצות, ואני לא מצליחה לפתוח אותן, ויש לי נימול סביב הפה. לפני יומיים הסירו לי את כל בלוטת התריס. הנימול התחיל אתמול בלילה, וזה מחמיר. בשחרור קיבלתי אלטרוקסין. ואני מרגישה לחוצה, והלב מדלג.']],
+};
+const caseTranscript = c => (HIST_TALK[c.id] || []).map(([who, t]) => `<p style="margin:8px 0">${who ? `<b>${who}:</b> ` : ''}${t}</p>`).join('');
+const caseAudio = c => ART['hist_' + c.id] ? `<audio controls preload="metadata" src="${ART['hist_' + c.id]}" style="width:100%"></audio>` : '';
 
 function runShift(root, ctx, ids, t0 = '21:00', opt = {}) {
   const NIGHT = !!opt.nocc, SEEN_KEY = 'endolab_seen_' + (ctx.game ? ctx.game.id : 'x');
@@ -169,8 +185,14 @@ function runShift(root, ctx, ids, t0 = '21:00', opt = {}) {
     const P = { talk: el(NIGHT ? '<div class="card hide"></div>' : '<div class="card"></div>'), exam: el('<div class="card hide"></div>'), tests: el('<div class="card hide"></div>'), dx: el('<div class="card hide"></div>') };
     host.append(head, card, tabs, ...Object.values(P));
     if (NIGHT) host.insertBefore(el('<div class="explain" data-nightnote>🔦 אין תלונה מרכזית. פתחו את לשונית <b>אנמנזה</b>. אי אפשר לאבחן לפני כן.</div>'), tabs);
-    const histAll = NIGHT ? [['מה הביא אותך למיון?', `"${c.cc}"`]].concat(c.hist) : c.hist;
-    P.talk.innerHTML = `<p class="muted small" style="margin-top:0">מה מספרים:</p>${histAll.map(h => `<div class="qa"><span class="muted small">${h[0]}</span><br>${h[1]}</div>`).join('')}`;
+    P.talk.innerHTML = `<button type="button" class="btn primary block" data-play>▶️ להאזנה לאנמנזה</button><div style="margin-top:10px">${caseAudio(c)}</div><details style="margin-top:10px"><summary class="small">📝 תמליל (למי שלא יכול להאזין)</summary>${caseTranscript(c)}</details>`;
+    const au = $('audio', P.talk), playBtn = $('[data-play]', P.talk);
+    const playTalk = () => { if (au) au.play().catch(() => { }); };
+    if (au) {
+      const label = () => { playBtn.textContent = au.paused ? (au.currentTime > 0 && !au.ended ? '▶️ המשך האזנה' : '▶️ להאזנה לאנמנזה') : '⏸️ השהיה'; };
+      ['play', 'pause', 'ended'].forEach(ev => au.addEventListener(ev, label));
+      playBtn.onclick = () => au.paused ? playTalk() : au.pause();
+    } else { playBtn.remove(); $('details', P.talk).open = true; }
     P.exam.innerHTML = `${caseExamFig(c)}<ul style="padding-inline-start:20px;margin:0">${c.exam.map(x => `<li style="margin:6px 0">${x}</li>`).join('')}</ul>`;
     P.tests.innerHTML = caseShown(c).map(k => `<div class="slip"><b>${TESTS[k].ic} ${TESTS[k].n}</b>${testHTML(c, p, k)}</div>`).join('');
     P.dx.innerHTML = '<p class="muted small">אחרי שאספתם מספיק מידע: אבחנו. אפשר לחזור ללשוניות הקודמות בכל עת.</p>';
@@ -191,7 +213,7 @@ function runShift(root, ctx, ids, t0 = '21:00', opt = {}) {
       P.dx.appendChild(sm); sm.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
       $('[data-nx]', sm).onclick = () => { idx = last ? list.length : (nxt != null ? nxt : left[0]); patient(); window.scrollTo(0, 0); };
     }
-    tabs.addEventListener('click', e => { const b = e.target.closest('[data-t]'); if (!b) return; if (b.dataset.t === 'talk') { st.talked = true; const nn = $('[data-nightnote]', host); if (nn) nn.remove(); } $$('button', tabs).forEach(x => x.classList.toggle('on', x === b)); Object.keys(P).forEach(k => P[k].classList.toggle('hide', k !== b.dataset.t)); });
+    tabs.addEventListener('click', e => { const b = e.target.closest('[data-t]'); if (!b) return; if (b.dataset.t === 'talk') { st.talked = true; const nn = $('[data-nightnote]', host); if (nn) nn.remove(); } $$('button', tabs).forEach(x => x.classList.toggle('on', x === b)); Object.keys(P).forEach(k => P[k].classList.toggle('hide', k !== b.dataset.t)); if (b.dataset.t === 'talk') playTalk(); else if (au) au.pause(); });
   }
   function summary() {
     const rs = results.filter(Boolean); const avg = Math.round(rs.reduce((s, r) => s + r.pts, 0) / rs.length);
@@ -215,7 +237,7 @@ function teacherShiftView(g, body) {
     const c = cases[cur], p = casePatient(c), v = c.vitals; resetLabNote();
     host.insertAdjacentHTML('beforeend', `<div class="card"><div class="patient-head">${caseAvatar(c)}<div><h3 style="margin:0">מטופל ${cur + 1} מתוך ${cases.length}: ${c.name}, ${c.sex === 'F' ? 'בת' : 'בן'} ${c.age}</h3><div class="muted small">${c.quip}</div></div></div>
       <div class="cc"><span class="cct">${S.nocc ? 'תלונה (במשמרת הזו מתגלה רק באנמנזה)' : 'תלונה מרכזית'}</span>${c.cc}</div><p class="small muted">דופק ${v.hr} · לחץ דם <bdi>${v.bp}</bdi> · סטורציה ${v.spo2}% · חום ${v.temp}</p><div class="explain good"><b>האבחנה:</b> ${CDX[c.dx]}${c.urgent ? ' · <b>🚨 חירום</b>' : ''}<div class="small">📌 ${c.teach}</div></div></div>
-      <div class="card"><h3>💬 אנמנזה</h3>${(S.nocc ? [['מה הביא אותך למיון?', '"' + c.cc + '"']].concat(c.hist) : c.hist).map(h => `<div class="qa"><span class="muted small">${h[0]}</span><br>${h[1]}</div>`).join('')}</div>
+      <div class="card"><h3>💬 אנמנזה</h3>${caseAudio(c)}${(S.nocc ? [['מה הביא אותך למיון?', '"' + c.cc + '"']].concat(c.hist) : c.hist).map(h => `<div class="qa"><span class="muted small">${h[0]}</span><br>${h[1]}</div>`).join('')}</div>
       <div class="card"><h3>🩺 בדיקה גופנית</h3>${caseExamFig(c)}<ul style="padding-inline-start:20px;margin:0">${c.exam.map(x => `<li style="margin:6px 0">${x}</li>`).join('')}</ul></div>
       <div class="card"><h3>🧪 בדיקות</h3><p class="small muted">בדיקות חיוניות מסומנות ב-⭐</p>${caseShown(c).map(k => `<div class="slip"><b>${TESTS[k].ic} ${TESTS[k].n}${c.must.includes(k) ? ' ⭐' : ''}</b>${testHTML(c, p, k)}</div>`).join('')}</div>
       <div class="card"><h3>✅ אבחנה, סיבה וטיפול</h3>${optsKey('מהי האבחנה?', Object.keys(CDX).map(k => ({ t: CDX[k], ok: k === c.dx })))}${optsKey(c.cause[0], c.cause[1])}${optsKey('מה הטיפול המתאים?', c.tx)}</div>`);
